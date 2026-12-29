@@ -191,6 +191,49 @@
     & .app-shell .bg-\[\#f7f8fd\], & .app-shell .bg-\[\#e9ebf5\] { background: var(--glass-tile); }
   }
 
+  /* Motion: things arrive with a small spring and leave quickly */
+  :root:has(.app-shell) {
+    & :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], [data-slot='sheet-overlay'])[data-state='open'] { animation: glass-fade 0.28s ease-out both; }
+    & :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay'], [data-slot='sheet-overlay'])[data-state='closed'] { animation: glass-fade 0.2s ease-in reverse both; }
+    & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-state='open'] { animation: glass-pop 0.42s var(--glass-spring) both; }
+    & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])[data-state='closed'] { animation: glass-unpop 0.18s ease-in both; }
+    & :is([data-slot='popover-content'], [data-slot='dropdown-menu-content'])[data-state='open'] { animation: glass-menu 0.34s var(--glass-spring) both; }
+    & :is([data-slot='popover-content'], [data-slot='dropdown-menu-content'])[data-state='closed'] { animation: glass-unpop 0.14s ease-in both; }
+    & [data-slot='tabs-content'][data-state='active'], & .booking-actions, & .glass-hero ~ * [data-slot='card-content'] { animation: glass-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+    & .glass-stagger > * { animation: glass-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+    & .glass-stagger > :nth-child(2) { animation-delay: 0.04s; }
+    & .glass-stagger > :nth-child(3) { animation-delay: 0.08s; }
+    & .glass-stagger > :nth-child(4) { animation-delay: 0.12s; }
+    & .glass-stagger > :nth-child(5) { animation-delay: 0.16s; }
+    & .glass-stagger > :nth-child(n + 6) { animation-delay: 0.2s; }
+    & .glass-dock [aria-current='page'] svg { animation: glass-bounce 0.45s var(--glass-spring); }
+    & .size-tile.glass-on, & .day-tile.glass-on { animation: glass-bounce 0.35s var(--glass-spring); }
+
+    & [data-slot='sheet-content'] > :not([data-slot], button) { padding-inline: 1rem; }
+    & [data-sonner-toast][data-styled='true'] { border-radius: 1.25rem; padding: 0.875rem 1rem; font-size: 0.9375rem; box-shadow: var(--glass-shadow); }
+  }
+
+  /* On phones a popup is a sheet that rises from the bottom, within thumb reach */
+  @media (width < 48rem) {
+    :root:has(.app-shell) {
+      & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='sheet-content'][data-side]) {
+        top: auto; bottom: var(--keyboard, 0px); left: 0; right: 0; translate: none; width: 100%; height: auto; overflow-y: auto; max-width: 100%;
+        max-height: calc(100dvh - var(--keyboard, 0px) - 1.5rem - env(safe-area-inset-top));
+        border-radius: 1.75rem 1.75rem 0 0; border-width: 1px 0 0; overscroll-behavior: contain;
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.2s ease-out;
+      }
+      & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='sheet-content'][data-side]):not(.p-0) { padding: 1.5rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+      & [data-slot='sheet-content'][data-side] > * { padding-inline: 0; }
+      & [data-slot='sheet-content'][data-side] > button { padding: 0; }
+      & [data-slot='dialog-content'].p-0 { padding: 0.5rem 0 env(safe-area-inset-bottom); }
+      & :is([data-slot='dialog-content'], [data-slot='sheet-content'])::before {
+        content: ''; position: absolute; top: 0.5rem; left: 50%; width: 2.5rem; height: 0.25rem; margin-left: -1.25rem; border-radius: 999px; background: var(--input);
+      }
+      & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='sheet-content'][data-side])[data-state='open'] { animation: sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+      & :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='sheet-content'][data-side])[data-state='closed'] { animation: sheet-out 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
+    }
+  }
+
   /* Rail beside the page on iPads */
   @media (width >= 48rem) and (height >= 31rem) {
     :root:has(.app-shell) .app-content { margin-left: 6.75rem; }
@@ -259,10 +302,17 @@
   }
 }
 
+@keyframes glass-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes glass-pop { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
+@keyframes glass-unpop { to { opacity: 0; scale: 0.96; } }
+@keyframes glass-menu { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
+@keyframes glass-bounce { from { scale: 0.86; } to { scale: 1; } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: translateY(var(--sheet-from, 0)); } to { transform: translateY(100%); } }
 @keyframes glass-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell *, .app-shell .app-page { animation: none !important; transition-duration: 0.01ms !important; }
+  :root:has(.app-shell) [data-slot][data-state], .app-shell *, .app-shell .app-page { animation: none !important; transition-duration: 0.01ms !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 /* Easier to read when the device asks for less transparency */

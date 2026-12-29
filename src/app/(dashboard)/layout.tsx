@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { SidebarWrapper } from './components/Sidebar'
+import { TouchFeel } from './components/TouchFeel'
 import { Header } from './components/Header'
 import { StoreInitializer } from './components/StoreInitializer'
 import { NotificationRealtime } from '@/components/notifications/NotificationRealtime'
@@ -42,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <StoreInitializer staff={staff} business={business} branches={branches || []} />
       <SidebarWrapper staff={staff} branches={branches || []} />
       <StaffActivityHeartbeat />
+      <TouchFeel />
       <NotificationRealtime />
       <DataRealtime />
       <div className="app-content lg:ml-[17.5rem] flex flex-col min-h-screen transition-all duration-300">

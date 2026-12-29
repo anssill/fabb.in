@@ -31,7 +31,7 @@ export function GlassToday({ today, pickups, returns, overdue, functions }: { to
         <Link href={next ? waiting.length === 1 ? `/bookings/${next.id}/pickup` : '/bookings?view=pickups' : '/bookings/new'} className="glass-press grid h-14 shrink-0 place-items-center rounded-full bg-[#4f46e5] px-7 text-base font-semibold text-white">{next ? 'Start pickup' : 'New booking'}</Link>
       </div>
     </div>
-    <div className="min-w-0 space-y-4">
+    <div className="glass-stagger min-w-0 space-y-4">
       {overdue.length > 0 && <List title="Late returns" view="overdue" icon={TriangleAlert} rows={overdue} empty="" tone="text-red-700" />}
       <List title="Going out today" view="pickups" icon={ArrowUpRight} rows={pickups} empty="No pickups today" />
       <List title="Coming back today" view="returns" icon={ArrowDownLeft} rows={returns} empty="No returns today" />
