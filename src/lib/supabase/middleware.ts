@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
@@ -27,7 +28,9 @@ export async function updateSession(request: NextRequest) {
   // Refresh the session
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser()
 
-  return { supabase, user, supabaseResponse }
+  // A network failure does not mean the person is signed out.
+  return { supabase, user, supabaseResponse, unavailable: !user && isAuthRetryableFetchError(error) }
 }

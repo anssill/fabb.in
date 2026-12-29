@@ -400,25 +400,29 @@ export default function PickupPage() {
                     type="number" 
                     value={newDepositTotal} 
                     onChange={(e) => setNewDepositTotal(e.target.value)}
-                    placeholder="Enter total deposit needed"
+                    placeholder="Enter deposit to collect now"
                   />
                   <Button onClick={() => {
                     const val = parseFloat(newDepositTotal)
-                    if (!isNaN(val)) {
+                    if (Number.isFinite(val) && val >= 0) {
                       setBooking(b => b ? { ...b, deposit_balance: val } : b)
+                      // The entered amount still has to be collected, so do not treat it as already paid.
+                      setDepositAlreadyCollected(val === 0)
+                      setSkipDeposit(val === 0)
+                      setDepositSplits(undefined)
                       setDepositAmount(String(val))
                       setIsEditingDeposit(false)
-                      toast.success('Deposit amount updated for this session.')
+                      toast.success(val > 0 ? 'Choose how the deposit is paid, then continue.' : 'No deposit will be collected.')
                     }
                   }}>Apply</Button>
                 </div>
-                <p className="text-xs text-blue-600">This will update the booking record on confirmation.</p>
+                <p className="text-xs text-blue-600">The deposit is recorded when you confirm the pickup.</p>
               </div>
             ) : (
               depositNeeded <= 0 ? (
                 <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 text-center">
                   <p className="text-base font-semibold text-slate-700">No deposit required</p>
-                  <p className="text-sm text-slate-500 mt-1">This booking has no deposit amount set.</p>
+                  <p className="text-sm text-slate-500 mt-1">Nothing is due now. Use the edit button above to collect a deposit.</p>
                 </div>
               ) : depositAlreadyCollected ? (
                 <div className="bg-green-50 border border-green-200 rounded-lg p-5 text-center">
@@ -470,7 +474,7 @@ export default function PickupPage() {
 
             <div className="flex gap-3 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setStep(2)}>Back</Button>
-              <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => { const error = !skipDeposit ? paymentError(Number(depositAmount), { method: depositMethod, splits: depositSplits }) : null; if (error) { toast.error(error); return } setStep(4) }}>
+              <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => { if (isEditingDeposit) { toast.error('Apply the deposit amount first'); return } const error = !skipDeposit ? paymentError(Number(depositAmount), { method: depositMethod, splits: depositSplits }) : null; if (error) { toast.error(error); return } setStep(4) }}>
                 Continue <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>

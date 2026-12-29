@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { safeJsonParse } from '@/lib/api-utils'
+import { CANCELLATION_REASONS } from '@/lib/cancellation'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -26,14 +27,6 @@ interface Props {
   bookingId: string
   onSuccess: () => void
 }
-
-const CANCELLATION_REASONS = [
-  { value: 'walk_in_cancelled', label: 'Walk-In Cancelled' },
-  { value: 'customer_no_show', label: 'Customer No Show' },
-  { value: 'payment_not_received', label: 'Payment Not Received' },
-  { value: 'inventory_issue', label: 'Inventory Issue' },
-  { value: 'other', label: 'Other' },
-]
 
 export function CancelBookingDialog({ bookingId, onSuccess }: Props) {
   const [open, setOpen] = useState(false)
@@ -59,12 +52,11 @@ export function CancelBookingDialog({ bookingId, onSuccess }: Props) {
         }),
       })
 
-      if (!res.ok) {
-        const data = await safeJsonParse(res)
-        throw new Error(data.error || 'Failed to cancel booking')
-      }
+      const data = await safeJsonParse(res)
+      if (!res.ok) throw new Error(data.error || 'Failed to cancel booking')
 
-      toast.success('Booking cancelled')
+      if (data.warning) toast.warning(data.warning)
+      else toast.success('Booking cancelled')
       setOpen(false)
       onSuccess()
     } catch (err: any) {

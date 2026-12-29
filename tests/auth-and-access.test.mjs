@@ -89,7 +89,7 @@ test('only owners enter business setup and admins enter the admin dashboard', ()
   assert.equal(paths.getPostLoginPath({ role: 'super_admin', setup_completed: false }), '/admin/dashboard')
 })
 
-async function runProxy(urlPath, staff = activeStaff, signedIn = true, queryError = null) {
+async function runProxy(urlPath, staff = activeStaff, signedIn = true, queryError = null, unavailable = false) {
   const response = NextResponse.next()
   response.cookies.set('test-session', 'refreshed', { httpOnly: true })
   let signedOut = false
@@ -97,7 +97,7 @@ async function runProxy(urlPath, staff = activeStaff, signedIn = true, queryErro
     async signOut() { signedOut = true; response.cookies.set('test-session', '', { maxAge: 0 }) },
   })
   const { proxy } = loadSource('src/proxy.ts', {
-    '@/lib/supabase/middleware': { updateSession: async () => ({ supabase: client, user: signedIn ? user : null, supabaseResponse: response }) },
+    '@/lib/supabase/middleware': { updateSession: async () => ({ supabase: client, user: signedIn ? user : null, supabaseResponse: response, unavailable }) },
   })
   const result = await proxy(new NextRequest(`https://fabb.test${urlPath}`))
   return { result, signedOut, client }
@@ -133,6 +133,11 @@ test('temporary profile failures preserve the session and return a retryable err
   assert.equal(result.status, 503)
   assert.equal(signedOut, false)
   assert.equal(result.cookies.get('test-session').value, 'refreshed')
+})
+test('an unreachable auth server shows a retry page instead of the login page', async () => {
+  const { result, signedOut } = await runProxy('/bookings', activeStaff, false, null, true)
+  assert.equal(result.status, 503); assert.equal(result.headers.get('location'), null); assert.equal(signedOut, false)
+  assert.equal((await runProxy('/login', activeStaff, false, null, true)).result.status, 200)
 })
 test('unauthorized module redirects preserve session cookies', async () => {
   const { result } = await runProxy('/bookings')

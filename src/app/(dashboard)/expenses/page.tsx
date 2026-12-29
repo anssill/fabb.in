@@ -4,6 +4,9 @@ import { Badge } from '@/components/ui/badge'
 import { IndianRupee, TrendingDown, TrendingUp } from 'lucide-react'
 import { RecordExpenseDialog } from './RecordExpenseDialog'
 import { ExpensesClient } from './ExpensesClient'
+import { addDays, businessDate, businessDayStart, monthStart as firstOfMonth } from '@/lib/business-date'
+import { fetchAllRows } from '@/lib/fetch-all'
+import { netRentalIncome } from '@/lib/payment-totals'
 
 const CATEGORY_COLORS: Record<string, string> = {
   rent: 'bg-blue-100 text-blue-700',
@@ -24,36 +27,37 @@ export default async function ExpensesPage() {
   if (!staff) return null
 
   // Current month
-  const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
+  const today = businessDate()
+  const monthStart = firstOfMonth(today)
+  const nextMonthStart = firstOfMonth(today, 1)
+  const monthEnd = addDays(nextMonthStart, -1)
 
   // This month's expenses
-  const { data: thisMonthExpenses } = await supabase
+  const thisMonthExpenses = await fetchAllRows(() => supabase
     .from('expenses')
-    .select('category, amount')
+    .select('id, category, amount')
     .eq('business_id', staff.business_id).eq('branch_id', staff.branch_id)
     .gte('expense_date', monthStart)
-    .lte('expense_date', monthEnd)
+    .lte('expense_date', monthEnd).order('id'))
 
   // Last month's expenses (for comparison)
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 10)
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0, 10)
-  const { data: lastMonthExpenses } = await supabase
+  const lastMonthStart = firstOfMonth(today, -1)
+  const lastMonthEnd = addDays(monthStart, -1)
+  const lastMonthExpenses = await fetchAllRows(() => supabase
     .from('expenses')
-    .select('amount')
+    .select('id, amount')
     .eq('business_id', staff.business_id).eq('branch_id', staff.branch_id)
     .gte('expense_date', lastMonthStart)
-    .lte('expense_date', lastMonthEnd)
+    .lte('expense_date', lastMonthEnd).order('id'))
 
   // This month's revenue (from booking_payments)
-  const { data: thisMonthPayments } = await supabase
+  const thisMonthPayments = await fetchAllRows(() => supabase
     .from('booking_payments')
-    .select('amount, type')
+    .select('id, amount, type')
     .eq('business_id', staff.business_id).eq('branch_id', staff.branch_id)
-    .gte('created_at', monthStart)
-    .lte('created_at', monthEnd + 'T23:59:59')
-    .eq('is_voided', false)
+    .gte('created_at', businessDayStart(monthStart).toISOString())
+    .lt('created_at', businessDayStart(nextMonthStart).toISOString())
+    .eq('is_voided', false).order('id'))
 
   // All expenses for list view
   const { data: allExpenses, count } = await supabase
@@ -67,10 +71,8 @@ export default async function ExpensesPage() {
   const lastMonthTotal = (lastMonthExpenses || []).reduce((s, e) => s + Number(e.amount), 0)
   const expenseChange = lastMonthTotal > 0 ? ((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100 : 0
 
-  // Revenue (exclude refunds and deposit_refunds)
-  const thisMonthRevenue = (thisMonthPayments || [])
-    .filter(p => !['deposit', 'deposit_refund', 'refund'].includes(p.type))
-    .reduce((s, p) => s + Number(p.amount), 0)
+  // Refunds reduce revenue; refundable deposits are not revenue.
+  const thisMonthRevenue = netRentalIncome(thisMonthPayments)
 
   const profit = thisMonthRevenue - thisMonthTotal
 

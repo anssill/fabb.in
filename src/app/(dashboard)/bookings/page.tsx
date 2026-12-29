@@ -9,6 +9,8 @@ import { Plus, Search, CalendarArrowUp, CalendarArrowDown, ChevronRight, AlertTr
 import Link from 'next/link'
 import { useAppStore } from '@/lib/store'
 import { calculateBillableRentalDays } from '@/lib/booking-utils'
+import { isRentalOverdue } from '@/lib/business-date'
+import { fetchAllRows } from '@/lib/fetch-all'
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-700',
@@ -63,7 +65,8 @@ export default function BookingsPage() {
         matchingIds = (data || []).map((row: { id: string }) => row.id)
         if (!matchingIds?.length) { setBookings([]); setLoading(false); return }
       }
-      let query = supabase
+      const bookingQuery = () => {
+        let query = supabase
         .from('bookings')
         .select(`
           id, booking_number, physical_bill_number, status, pickup_date, return_date, total_amount, balance_due, advance_amount, created_at,
@@ -73,14 +76,17 @@ export default function BookingsPage() {
         `)
         .eq('business_id', businessId)
         .eq('branch_id', branchId)
-      if (matchingIds) query = query.in('id', matchingIds)
-      const { data, error: loadError } = await query
-        .order('created_at', { ascending: false })
-        .limit(200)
-      if (cancelled) return
-      if (loadError) setError('Could not load bookings. Please retry.')
-      else setBookings(data || [])
-      setLoading(false)
+        if (matchingIds) query = query.in('id', matchingIds)
+        return query.order('created_at', { ascending: false }).order('id')
+      }
+      try {
+        const data = await fetchAllRows(bookingQuery)
+        if (!cancelled) setBookings(data)
+      } catch {
+        if (!cancelled) setError('Could not load bookings. Please retry.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
     const timer = setTimeout(() => { void fetchBookings() }, 250)
     return () => { cancelled = true; clearTimeout(timer) }
@@ -168,7 +174,7 @@ export default function BookingsPage() {
             const customer = Array.isArray(booking.customer) ? booking.customer[0] : booking.customer
             const items = booking.booking_items || []
             const itemSummary = (items as any[]).map((i: any) => `${i.item_name} (${i.size}×${i.quantity})`).join(', ')
-            const isOverdue = ['picked_up', 'partially_returned'].includes(booking.status) && new Date(booking.return_date) < new Date()
+            const isOverdue = isRentalOverdue(booking.status, booking.return_date)
             const rentalDays = booking.pickup_date && booking.return_date
               ? calculateBillableRentalDays(booking.pickup_date, booking.return_date)
               : 0

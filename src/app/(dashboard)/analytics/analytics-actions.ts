@@ -1,10 +1,10 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import {
-  startOfDay, subDays, format, eachDayOfInterval, isSameDay,
-  startOfMonth, endOfMonth, subMonths, endOfDay
-} from 'date-fns'
+import { format } from 'date-fns'
+import { addDays, businessDate, businessDayStart, monthStart } from '@/lib/business-date'
+import { netRentalIncome } from '@/lib/payment-totals'
+import { fetchAllRows } from '@/lib/fetch-all'
 
 function formatError(error: any): Error {
   return new Error(error?.message || error?.code || 'Database error')
@@ -12,24 +12,18 @@ function formatError(error: any): Error {
 
 export type Period = 'today' | '7d' | '30d' | 'last_month' | '90d'
 
-function getPeriodDates(period: Period): { startDate: Date; endDate: Date; label: string } {
-  const now = new Date()
-  switch (period) {
-    case 'today':
-      return { startDate: startOfDay(now), endDate: endOfDay(now), label: 'Today' }
-    case '7d':
-      return { startDate: startOfDay(subDays(now, 6)), endDate: endOfDay(now), label: 'Last 7 Days' }
-    case '30d':
-      return { startDate: startOfDay(subDays(now, 29)), endDate: endOfDay(now), label: 'Last 30 Days' }
-    case 'last_month': {
-      const lm = subMonths(now, 1)
-      return { startDate: startOfMonth(lm), endDate: endOfMonth(lm), label: 'Last Month' }
-    }
-    case '90d':
-      return { startDate: startOfDay(subDays(now, 89)), endDate: endOfDay(now), label: 'Last 3 Months' }
-    default:
-      return { startDate: startOfDay(subDays(now, 29)), endDate: endOfDay(now), label: 'Last 30 Days' }
+/** Periods are whole calendar days in India, whatever time zone the server uses. */
+function getPeriodDates(period: Period) {
+  const today = businessDate()
+  const span: Record<Period, [string, string]> = {
+    today: [today, today],
+    '7d': [addDays(today, -6), today],
+    '30d': [addDays(today, -29), today],
+    '90d': [addDays(today, -89), today],
+    last_month: [monthStart(today, -1), addDays(monthStart(today), -1)],
   }
+  const [firstDay, lastDay] = span[period] ?? span['30d']
+  return { firstDay, lastDay, startDate: businessDayStart(firstDay), endDate: new Date(businessDayStart(addDays(lastDay, 1)).getTime() - 1) }
 }
 
 export async function getRevenueStats(period: Period = '30d') {
@@ -40,7 +34,7 @@ export async function getRevenueStats(period: Period = '30d') {
   const { data: staff } = await supabase.from('staff').select('business_id, branch_id').eq('id', user.id).single()
   if (!staff) throw new Error('Staff record not found')
 
-  const { startDate, endDate } = getPeriodDates(period)
+  const { startDate, endDate, firstDay, lastDay } = getPeriodDates(period)
 
   const { data: payments, error: pError } = await supabase
     .from('booking_payments')
@@ -59,8 +53,8 @@ export async function getRevenueStats(period: Period = '30d') {
     .select('amount, category, expense_date')
     .eq('business_id', staff.business_id)
     .eq('branch_id', staff.branch_id)
-    .gte('expense_date', startDate.toISOString().split('T')[0])
-    .lte('expense_date', endDate.toISOString().split('T')[0])
+    .gte('expense_date', firstDay)
+    .lte('expense_date', lastDay)
 
   if (eError) throw eError
 
@@ -72,17 +66,15 @@ export async function getRevenueStats(period: Period = '30d') {
     .gte('created_at', startDate.toISOString())
     .lte('created_at', endDate.toISOString())
 
-  const interval = eachDayOfInterval({ start: startDate, end: endDate })
+  const days: string[] = []
+  for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) days.push(day)
 
-  const dailyData = interval.map(day => {
-    const dayPayments = payments?.filter(p => isSameDay(new Date(p.created_at), day)) || []
-    const dayExpenses = expenses?.filter(e => e.expense_date && isSameDay(new Date(e.expense_date), day)) || []
-    const revenue = dayPayments.reduce((sum, p) => {
-      if (p.type === 'deposit' || p.type === 'deposit_refund') return sum
-      return sum + (p.type === 'refund' ? -Number(p.amount) : Number(p.amount))
-    }, 0)
+  const dailyData = days.map(day => {
+    const dayPayments = payments?.filter(p => businessDate(p.created_at) === day) || []
+    const dayExpenses = expenses?.filter(e => e.expense_date === day) || []
+    const revenue = netRentalIncome(dayPayments)
     const expense = dayExpenses.reduce((sum, e) => sum + Number(e.amount), 0)
-    return { date: format(day, 'dd MMM'), revenue, expense, profit: revenue - expense }
+    return { date: format(new Date(`${day}T00:00:00`), 'dd MMM'), revenue, expense, profit: revenue - expense }
   })
 
   const totalRevenue = payments?.reduce((sum, p) => {
@@ -185,7 +177,7 @@ export async function getStaffPerformance(period: Period = '30d') {
 
   const { data: payments } = await supabase
     .from('booking_payments')
-    .select('amount, collected_by')
+    .select('amount, type, collected_by')
     .eq('business_id', myStaff.business_id)
     .eq('branch_id', myStaff.branch_id)
     .gte('created_at', startDate.toISOString())
@@ -195,7 +187,7 @@ export async function getStaffPerformance(period: Period = '30d') {
   return teamMembers.map(member => {
     const memberBookings = bookings?.filter(b => b.created_by === member.id) || []
     const memberPayments = payments?.filter(p => p.collected_by === member.id) || []
-    const revenueHandled = memberPayments.reduce((sum, p) => sum + Number(p.amount), 0)
+    const revenueHandled = netRentalIncome(memberPayments)
     return {
       id: member.id,
       name: member.name,
@@ -216,7 +208,7 @@ export async function getPLStatement(period: Period = '30d') {
   if (!staff) throw new Error('Staff record not found')
   if (!['owner', 'super_admin'].includes(staff.role)) return null
 
-  const { startDate, endDate } = getPeriodDates(period)
+  const { startDate, endDate, firstDay, lastDay } = getPeriodDates(period)
 
   const { data: payments } = await supabase
     .from('booking_payments')
@@ -232,21 +224,22 @@ export async function getPLStatement(period: Period = '30d') {
     .select('amount, category')
     .eq('business_id', staff.business_id)
     .eq('branch_id', staff.branch_id)
-    .gte('expense_date', startDate.toISOString().split('T')[0])
-    .lte('expense_date', endDate.toISOString().split('T')[0])
+    .gte('expense_date', firstDay)
+    .lte('expense_date', lastDay)
 
-  const { data: deposits } = await (supabase.from as any)('deposit_ledger')
-    .select('amount, entry_type')
+  const deposits = await fetchAllRows<{ amount: number; entry_type: string }>(() => (supabase as any).from('deposit_ledger')
+    .select('id, amount, entry_type')
     .eq('business_id', staff.business_id)
     .eq('branch_id', staff.branch_id)
+    .order('id'))
 
   const rentalIncome = payments?.filter(p => !['deposit', 'deposit_refund', 'refund', 'penalty'].includes(p.type))
     .reduce((s, p) => s + Number(p.amount), 0) || 0
   const penalties = payments?.filter(p => p.type === 'penalty')
     .reduce((s, p) => s + Number(p.amount), 0) || 0
-  const refunds = payments?.filter(p => ['deposit_refund', 'refund'].includes(p.type))
+  const refunds = payments?.filter(p => p.type === 'refund')
     .reduce((s, p) => s + Number(p.amount), 0) || 0
-  const totalRevenue = rentalIncome + penalties
+  const totalRevenue = rentalIncome + penalties - refunds
   const depositsHeld = deposits?.reduce((sum: number, entry: { amount: number; entry_type: string }) =>
     sum + (['collection', 'opening', 'transfer'].includes(entry.entry_type) ? Number(entry.amount) : -Number(entry.amount)), 0) || 0
 
@@ -334,7 +327,7 @@ export async function getUtilizationStats() {
 
   if (error) throw formatError(error)
 
-  const today = format(new Date(), 'yyyy-MM-dd')
+  const today = businessDate()
   const { data: availability, error: availabilityError } = await (supabase.rpc as any)('get_rental_availability', {
     p_business_id: staff.business_id,
     p_branch_id: staff.branch_id,

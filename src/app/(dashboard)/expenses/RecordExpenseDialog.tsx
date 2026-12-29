@@ -1,5 +1,6 @@
 'use client'
 
+import { businessDate } from '@/lib/business-date'
 import { useState } from 'react'
 import {
   Dialog,
@@ -107,7 +108,7 @@ export function RecordExpenseDialog() {
               id="expense_date" 
               name="expense_date" 
               type="date" 
-              defaultValue={new Date().toISOString().split('T')[0]} 
+              defaultValue={businessDate()} 
               required 
             />
           </div>
