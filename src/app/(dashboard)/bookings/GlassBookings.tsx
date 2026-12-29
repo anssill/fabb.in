@@ -52,7 +52,7 @@ export function GlassBookings({ bookings, loading, error, retry, search, setSear
         const balance = Number(booking.balance_due ?? 0)
         return <li key={booking.id} className="[contain-intrinsic-size:auto_6.25rem] [content-visibility:auto]">
           <Link href={`/bookings/${booking.id}`} aria-current={booking.id === currentId ? 'true' : undefined}
-            className={`glass-card glass-press flex items-center gap-3 p-3.5 ${booking.id === currentId ? 'outline-2 -outline-offset-2 outline-[#2463f5]' : ''}`}>
+            className={`glass-card glass-press flex items-center gap-3 p-3.5 ${booking.id === currentId ? 'outline-2 -outline-offset-2 outline-foreground' : ''}`}>
             <ItemThumb src={one(first?.item)?.cover_image_url} className="size-16" />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2"><p className="truncate text-[1.0625rem] font-semibold">{customer?.name || 'Unknown'}</p><p className="shrink-0 font-semibold">{money(booking.total_amount)}</p></div>

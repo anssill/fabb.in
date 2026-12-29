@@ -29,6 +29,7 @@ import { BookingSmsButton } from './components/BookingSmsButton'
 import { calculateBillableRentalDays } from '@/lib/booking-utils'
 import { isRentalOverdue } from '@/lib/business-date'
 
+const NEXT_STEP: Record<string, string> = { hold: 'confirm', confirmed: 'pickup', picked_up: 'return', partially_returned: 'rest of the return', returned: 'close booking' }
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   draft:     { color: 'bg-slate-100 text-slate-700',   label: 'Draft' },
   quote:     { color: 'bg-slate-100 text-slate-700',   label: 'Quote' },
@@ -156,7 +157,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="min-w-0 space-y-6 glass:space-y-4">
-      <GlassBookingHero name={customer?.name || 'Customer'} phone={customer?.phone || ''} bookingNumber={booking.booking_number} status={statusConfig.label} overdue={isOverdue} pickupDate={booking.pickup_date} returnDate={booking.return_date} rentalDays={rentalDays}>
+      <GlassBookingHero name={customer?.name || 'Customer'} phone={customer?.phone || ''} bookingNumber={booking.booking_number} status={statusConfig.label} overdue={isOverdue} pickupDate={booking.pickup_date} returnDate={booking.return_date} rentalDays={rentalDays} image={bookingEditorProps.items.find(row => row.cover_image_url)?.cover_image_url}>
         <DownloadInvoiceButton booking={booking} />
       </GlassBookingHero>
       {booking.status === 'cancelled' && booking.cancellation_reason && <p className="hidden text-sm text-red-700 glass:block">Cancelled: {booking.cancellation_reason}</p>}
@@ -199,7 +200,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
 
       {/* Status Progress */}
       {!['cancelled', 'draft'].includes(booking.status) && (
-        <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4 glass:rounded-[1.65rem]">
+        <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4 glass:hidden!">
           {statusSteps.map((step, idx) => (
             <div key={step} className="flex min-w-0 items-center flex-1">
               <div className={`flex items-center gap-1.5 ${idx <= currentStepIdx ? 'text-blue-600' : 'text-slate-400'}`}>
@@ -218,6 +219,11 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           ))}
         </div>
       )}
+
+      {currentStepIdx >= 0 && <div className="glass-card hidden space-y-2.5 px-4 py-3.5 glass:block">
+        <div className="flex justify-between gap-3 text-sm"><p className="font-medium">{STATUS_CONFIG[booking.status]?.label}</p><p className="text-muted-foreground">{currentStepIdx < statusSteps.length - 1 ? `Next: ${NEXT_STEP[booking.status]}` : 'All done'}</p></div>
+        <div aria-hidden className="flex gap-1.5">{statusSteps.map((step, index) => <span key={step} className={`h-1.5 flex-1 rounded-full ${index <= currentStepIdx ? 'bg-foreground' : 'bg-[var(--input)]'}`} />)}</div>
+      </div>}
 
       {/* Main content with tabs */}
       <Tabs defaultValue="overview">

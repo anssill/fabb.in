@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ChevronLeft, MessageCircle, Phone } from 'lucide-react'
+import { ArrowRight, ChevronLeft, MessageCircle, Phone } from 'lucide-react'
+import { ItemThumb } from '@/components/shared/ItemThumb'
 import { whatsappPhone } from '@/lib/invoice'
 
 interface Props {
@@ -11,35 +12,34 @@ interface Props {
   pickupDate: string | null
   returnDate: string | null
   rentalDays: number
+  image?: string | null
   children?: React.ReactNode
 }
 
-const chip = 'glass-press flex h-11 items-center gap-2 rounded-full border border-white/25 bg-black/40 px-4 text-[0.9375rem] font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] backdrop-blur-md'
 const day = (value: string | null) => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—'
 const weekday = (value: string | null) => value ? new Date(value).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' }) : ''
 
 /** Customer, status and dates at the top of a booking on phones and iPads. */
-export function GlassBookingHero({ name, phone, bookingNumber, status, overdue, pickupDate, returnDate, rentalDays, children }: Props) {
+export function GlassBookingHero({ name, phone, bookingNumber, status, overdue, pickupDate, returnDate, rentalDays, image, children }: Props) {
   const whatsapp = whatsappPhone(phone)
   return <div className="hidden space-y-3 glass:block">
-    <div className="glass-hero relative -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] flex min-h-[23rem] flex-col overflow-hidden rounded-b-[2.25rem] bg-[#1a0f0c] bg-[url('/images/glass/suit.jpg')] bg-cover bg-[50%_20%] p-4 text-white pad:mx-0 pad:rounded-[2.25rem] pad:min-h-[21rem]">
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent" />
-      <Link href="/bookings" aria-label="Back to bookings" className={`${chip} relative mt-[env(safe-area-inset-top)] w-11 justify-center px-0!`}><ChevronLeft className="size-5" /></Link>
-      <div className="relative mt-5 max-w-[75%] [text-shadow:0_2px_14px_rgb(0_0_0/0.5)]">
-        <h1 className="line-clamp-2 break-words text-[2rem] font-bold leading-tight tracking-tight">{name}</h1>
-        <p className="mt-1 break-all">{bookingNumber}</p>
-        <p className={`mt-3 inline-flex h-9 items-center rounded-full px-4 text-[0.9375rem] font-medium text-white [text-shadow:none] ${overdue ? 'bg-red-600' : 'bg-[#4f46e5]'}`}>{overdue ? 'Overdue' : status}</p>
-      </div>
-      <div className="relative mt-auto flex flex-wrap gap-2 pt-6">
-        {phone && <a href={`tel:${phone}`} className={chip}><Phone className="size-4" />Call</a>}
-        {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={chip}><MessageCircle className="size-4" />WhatsApp</a>}
-        {children}
+    <Link href="/bookings" aria-label="Back to bookings" className="glass-back glass-press relative z-40 -mt-[3.75rem]! pad:-mt-16! grid size-11 place-items-center rounded-full"><ChevronLeft className="size-5" /></Link>
+    <div className="glass-hero flex items-center gap-4 px-1">
+      {image && <ItemThumb src={image} className="size-24 rounded-[1.5rem]" />}
+      <div className="min-w-0 flex-1">
+        <h1 className="line-clamp-2 break-words text-[1.875rem] font-bold leading-[1.1] tracking-[-0.03em]">{name}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"><span className={`inline-flex h-7 items-center rounded-full px-3 text-sm font-medium ${overdue ? 'bg-red-600 text-white' : 'glass-ink'}`}>{overdue ? 'Overdue' : status}</span><span className="break-all text-[0.9375rem] text-muted-foreground">{bookingNumber}</span></div>
       </div>
     </div>
-    <div className="grid grid-cols-2 gap-3">
-      {[['Pickup', pickupDate, weekday(pickupDate)], ['Return', returnDate, `${weekday(returnDate)}, ${rentalDays} day${rentalDays === 1 ? '' : 's'}`]].map(([label, value, note]) => <div key={label} className="glass-card px-4 py-3">
-        <p className="text-sm text-muted-foreground">{label}</p><p className="text-2xl font-semibold tracking-tight">{day(value)}</p><p className="truncate text-sm text-muted-foreground">{note}</p>
-      </div>)}
+    <div className="booking-quick flex gap-2">
+      {phone && <a href={`tel:${phone}`} className="glass-card glass-press"><Phone className="size-5" />Call</a>}
+      {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="glass-card glass-press"><MessageCircle className="size-5" />WhatsApp</a>}
+      {children}
+    </div>
+    <div className="glass-card grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3.5">
+      <div className="min-w-0"><p className="text-sm text-muted-foreground">Pickup</p><p className="text-xl font-semibold tracking-tight">{day(pickupDate)}</p><p className="truncate text-sm text-muted-foreground">{weekday(pickupDate)}</p></div>
+      <p className="glass-tile flex h-8 items-center gap-1 rounded-full! px-3 text-sm font-medium">{rentalDays} day{rentalDays === 1 ? '' : 's'}<ArrowRight className="size-3.5" /></p>
+      <div className="min-w-0 text-right"><p className="text-sm text-muted-foreground">Return</p><p className="text-xl font-semibold tracking-tight">{day(returnDate)}</p><p className="truncate text-sm text-muted-foreground">{weekday(returnDate)}</p></div>
     </div>
   </div>
 }

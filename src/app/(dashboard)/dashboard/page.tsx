@@ -16,7 +16,7 @@ export default async function DashboardPage() {
   const db = supabase as any
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 
-  const [pickups, returns, functions, overdue, active, customers, payments, unavailable] = await Promise.all([
+  const [pickups, returns, functions, overdue, active, customers, payments, unavailable, out] = await Promise.all([
     db.from('bookings').select('id, booking_number, status, pickup_date, balance_due, customer:customers(name), booking_items(item_name, size, quantity, item:items(cover_image_url))').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('pickup_date', today).not('status', 'in', '(cancelled,closed)'),
     db.from('bookings').select('id, booking_number, status, return_date, balance_due, customer:customers(name), booking_items(item_name, size, quantity, item:items(cover_image_url))').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('return_date', today).in('status', ['picked_up', 'partially_returned']),
     db.from('bookings').select('id, booking_number, status, event_date, customer:customers(name), booking_items(item_name, size, quantity)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('event_date', today).not('status', 'eq', 'cancelled'),
@@ -25,14 +25,15 @@ export default async function DashboardPage() {
     db.from('customers').select('id', { count: 'exact', head: true }).eq('business_id', staff.business_id),
     db.from('financial_entries').select('amount').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('entry_type', 'payment').gte('posted_at', `${today}T00:00:00+05:30`),
     db.from('inventory_unavailability').select('quantity, restored_quantity, reason').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id),
+    db.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).in('status', ['picked_up', 'partially_returned']),
   ])
-  if ([pickups, returns, functions, overdue, active, customers, payments, unavailable].some(result => result.error)) throw new Error('Dashboard could not load. Please retry.')
+  if ([pickups, returns, functions, overdue, active, customers, payments, unavailable, out].some(result => result.error)) throw new Error('Dashboard could not load. Please retry.')
   const collected = (payments.data ?? []).reduce((sum: number, entry: { amount: number }) => sum + Number(entry.amount), 0)
   const blocked = (unavailable.data ?? []).reduce((sum: number, entry: { quantity: number; restored_quantity: number }) => sum + Math.max(0, entry.quantity - entry.restored_quantity), 0)
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 glass:space-y-4">
-      <GlassToday today={today} pickups={pickups.data ?? []} returns={returns.data ?? []} overdue={overdue.data ?? []} functions={functions.data ?? []} />
+      <GlassToday today={today} pickups={pickups.data ?? []} returns={returns.data ?? []} overdue={overdue.data ?? []} functions={functions.data ?? []} out={out.count ?? 0} />
       <div className="flex glass:hidden! flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><p className="text-sm text-muted-foreground">Welcome back, {staff.name || 'team'}</p><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1></div><Button asChild><Link href="/bookings/new"><Plus className="mr-2 h-4 w-4" />New booking</Link></Button></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Metric icon={CalendarCheck} label="Bookings" value={active.count ?? 0} /><Metric icon={CircleDollarSign} label="Collected today" value={`₹${collected.toLocaleString('en-IN')}`} /><Metric icon={Users} label="Customers" value={customers.count ?? 0} /><Metric icon={TriangleAlert} label="Damaged / missing" value={blocked} /></div>
 
