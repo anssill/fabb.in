@@ -1,4 +1,5 @@
 import { DashboardOverview } from './components/DashboardOverview'
+import { GlassToday } from './components/GlassToday'
 import Link from 'next/link'
 import { ArrowDownCircle, ArrowUpCircle, CalendarCheck, ChevronRight, CircleDollarSign, Clock3, Package, Plus, TriangleAlert, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
@@ -16,10 +17,10 @@ export default async function DashboardPage() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
 
   const [pickups, returns, functions, overdue, active, customers, payments, unavailable] = await Promise.all([
-    db.from('bookings').select('id, booking_number, status, pickup_date, customer:customers(name)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('pickup_date', today).not('status', 'in', '(cancelled,closed)'),
-    db.from('bookings').select('id, booking_number, status, return_date, customer:customers(name)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('return_date', today).in('status', ['picked_up', 'partially_returned']),
-    db.from('bookings').select('id, booking_number, status, event_date, customer:customers(name)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('event_date', today).not('status', 'eq', 'cancelled'),
-    db.from('bookings').select('id, booking_number, return_date, customer:customers(name)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).lt('return_date', today).in('status', ['picked_up', 'partially_returned']),
+    db.from('bookings').select('id, booking_number, status, pickup_date, balance_due, customer:customers(name), booking_items(item_name, size, quantity, item:items(cover_image_url))').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('pickup_date', today).not('status', 'in', '(cancelled,closed)'),
+    db.from('bookings').select('id, booking_number, status, return_date, balance_due, customer:customers(name), booking_items(item_name, size, quantity, item:items(cover_image_url))').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('return_date', today).in('status', ['picked_up', 'partially_returned']),
+    db.from('bookings').select('id, booking_number, status, event_date, customer:customers(name), booking_items(item_name, size, quantity)').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('event_date', today).not('status', 'eq', 'cancelled'),
+    db.from('bookings').select('id, booking_number, status, return_date, balance_due, customer:customers(name), booking_items(item_name, size, quantity, item:items(cover_image_url))').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).lt('return_date', today).in('status', ['picked_up', 'partially_returned']),
     db.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).in('status', ['hold', 'confirmed', 'picked_up', 'partially_returned']),
     db.from('customers').select('id', { count: 'exact', head: true }).eq('business_id', staff.business_id),
     db.from('financial_entries').select('amount').eq('business_id', staff.business_id).eq('branch_id', staff.branch_id).eq('entry_type', 'payment').gte('posted_at', `${today}T00:00:00+05:30`),
@@ -30,18 +31,19 @@ export default async function DashboardPage() {
   const blocked = (unavailable.data ?? []).reduce((sum: number, entry: { quantity: number; restored_quantity: number }) => sum + Math.max(0, entry.quantity - entry.restored_quantity), 0)
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><p className="text-sm text-muted-foreground">Welcome back, {staff.name || 'team'}</p><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1></div><Button asChild><Link href="/bookings/new"><Plus className="mr-2 h-4 w-4" />New booking</Link></Button></div>
+    <div className="mx-auto max-w-[1440px] space-y-6 glass:space-y-4">
+      <GlassToday today={today} pickups={pickups.data ?? []} returns={returns.data ?? []} overdue={overdue.data ?? []} functions={functions.data ?? []} />
+      <div className="flex glass:hidden! flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><p className="text-sm text-muted-foreground">Welcome back, {staff.name || 'team'}</p><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1></div><Button asChild><Link href="/bookings/new"><Plus className="mr-2 h-4 w-4" />New booking</Link></Button></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><Metric icon={CalendarCheck} label="Bookings" value={active.count ?? 0} /><Metric icon={CircleDollarSign} label="Collected today" value={`₹${collected.toLocaleString('en-IN')}`} /><Metric icon={Users} label="Customers" value={customers.count ?? 0} /><Metric icon={TriangleAlert} label="Damaged / missing" value={blocked} /></div>
 
       <DashboardOverview businessId={staff.business_id} branchId={staff.branch_id} today={today} />
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid gap-5 xl:grid-cols-3 glass:hidden!">
         <Schedule title="Pickups today" icon={ArrowUpCircle} rows={pickups.data ?? []} empty="No pickups scheduled" />
         <Schedule title="Returns today" icon={ArrowDownCircle} rows={returns.data ?? []} empty="No returns scheduled" />
         <Schedule title="Functions today" icon={CalendarCheck} rows={functions.data ?? []} empty="No functions today" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr] glass:hidden!">
         <Card><CardHeader className="flex flex-row items-center justify-between"><div><CardTitle className="text-base">Overdue with customer</CardTitle><p className="text-xs text-muted-foreground">Shown operationally; availability still follows the planned return date.</p></div><Badge variant={overdue.data?.length ? 'destructive' : 'secondary'}>{overdue.data?.length ?? 0}</Badge></CardHeader><CardContent>{overdue.data?.length ? <div className="divide-y">{overdue.data.map((booking: any) => <BookingRow key={booking.id} booking={booking} secondary={`Due ${booking.return_date}`} />)}</div> : <div className="py-8 text-center text-sm text-muted-foreground"><Clock3 className="mx-auto mb-2 h-8 w-8 opacity-30" />Nothing overdue.</div>}</CardContent></Card>
         <Card><CardHeader><CardTitle className="text-base">Quick actions</CardTitle></CardHeader><CardContent className="grid gap-2">{[
           ['Create booking', '/bookings/new'], ['Check date availability', '/inventory'], ['Record customer', '/customers/new'], ['Open cash and payments', '/payments'], ['Review reports', '/reports'],

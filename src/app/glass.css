@@ -1,0 +1,237 @@
+/*
+ * Liquid glass look for phones and iPads. Desktop browsers never match these
+ * media queries, and nothing outside the signed-in shell (.app-shell) changes.
+ * Only floating pieces blur what is behind them; cards are plain translucent
+ * fills so long lists keep scrolling smoothly.
+ */
+@media screen and (width < 64rem), screen and (pointer: coarse) and (width <= 90rem) {
+  :root:has(.app-shell) {
+    --radius: 1rem;
+    --background: #eceef5;
+    --foreground: #111114;
+    --card-foreground: #111114;
+    --popover: rgb(255 255 255 / 0.86);
+    --popover-foreground: #111114;
+    --primary: #2463f5;
+    --primary-foreground: #fff;
+    --secondary: rgb(118 120 140 / 0.14);
+    --secondary-foreground: #111114;
+    --muted: rgb(118 120 140 / 0.12);
+    --muted-foreground: #5b5d69;
+    --accent: rgb(36 99 245 / 0.12);
+    --accent-foreground: #111114;
+    --border: rgb(60 64 90 / 0.14);
+    --input: rgb(60 64 90 / 0.18);
+    --ring: #2463f5;
+    --glass-card: linear-gradient(160deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.74));
+    --glass-float: linear-gradient(160deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.52));
+    --glass-tile: rgb(255 255 255 / 0.66);
+    --glass-line: rgb(255 255 255 / 0.95);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(60 64 90 / 0.06);
+    --glass-shadow: 0 12px 32px -16px rgb(24 28 70 / 0.28);
+    --glass-spring: cubic-bezier(0.32, 1.35, 0.5, 1);
+    background: var(--background);
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root.dark:has(.app-shell) {
+    --background: #050506;
+    --foreground: #f7f7f9;
+    --card-foreground: #f7f7f9;
+    --popover: rgb(32 32 38 / 0.88);
+    --popover-foreground: #f7f7f9;
+    --secondary: rgb(255 255 255 / 0.12);
+    --secondary-foreground: #f7f7f9;
+    --muted: rgb(255 255 255 / 0.09);
+    --muted-foreground: #adadb7;
+    --accent: rgb(92 141 255 / 0.22);
+    --accent-foreground: #f7f7f9;
+    --destructive: #ff8a7d;
+    --border: rgb(255 255 255 / 0.12);
+    --input: rgb(255 255 255 / 0.18);
+    --ring: #7aa2ff;
+    --glass-card: linear-gradient(160deg, rgb(52 50 56 / 0.74), rgb(24 24 28 / 0.8));
+    --glass-float: linear-gradient(160deg, rgb(76 74 82 / 0.58), rgb(26 26 32 / 0.58));
+    --glass-tile: rgb(255 255 255 / 0.08);
+    --glass-line: rgb(255 255 255 / 0.14);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+    --glass-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.8);
+    color-scheme: dark;
+  }
+
+  :root:has(.app-shell) {
+    & body { background: transparent; }
+
+    /* The scene behind the glass */
+    & .app-shell { background: transparent; isolation: isolate; color: var(--foreground); }
+    & .app-shell::before {
+      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(60rem 34rem at 88% -6%, rgb(255 190 150 / 0.55), transparent 65%),
+        radial-gradient(46rem 34rem at -10% 32%, rgb(150 178 255 / 0.5), transparent 65%),
+        radial-gradient(50rem 40rem at 96% 96%, rgb(196 178 255 / 0.4), transparent 65%),
+        var(--background);
+    }
+    & .app-main {
+      padding: calc(4.5rem + env(safe-area-inset-top)) 1rem calc(7.5rem + env(safe-area-inset-bottom));
+    }
+    & .app-content { margin-left: 0; }
+    & .app-page { animation: glass-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+    /* Top buttons float; the page fades out softly beneath them */
+    & .app-header {
+      left: 0; height: calc(4.25rem + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 1rem 0;
+      background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
+    }
+    & .app-header::before {
+      content: ''; position: absolute; inset: 0; z-index: -1;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent);
+    }
+    & .app-header a, & .app-header button { pointer-events: auto; }
+    & .app-header > :last-child > a, & .app-header > :last-child > button {
+      min-width: 2.75rem; min-height: 2.75rem; padding-inline: 0.5rem; color: var(--foreground);
+      background: var(--glass-float); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--glass-shadow);
+    }
+    & .app-title p:first-child { font-size: 1.375rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+    & .app-title p + p { display: none; }
+    /* Pages with their own large title or action bar */
+    &:has(.glass-hero) .app-title p { visibility: hidden; }
+    &:has(.glass-bar) .glass-dock { display: none; }
+    & .glass-bar { position: sticky; bottom: calc(0.75rem + env(safe-area-inset-bottom)); z-index: 30; border-radius: 1.75rem; }
+
+    /* Glass materials */
+    & .glass-float, & [data-slot='dialog-content'], & [data-slot='alert-dialog-content'], & [data-slot='sheet-content'],
+    & [data-slot='drawer-content'], & [data-slot='popover-content'], & [data-slot='dropdown-menu-content'], & [data-slot='select-content'] {
+      background: var(--glass-float);
+      border: 1px solid var(--glass-line);
+      box-shadow: var(--glass-edge), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+    }
+    /* Panels that hold text and forms stay dense enough to read */
+    & [data-slot='dialog-content'], & [data-slot='alert-dialog-content'], & [data-slot='sheet-content'],
+    & [data-slot='drawer-content'], & [data-slot='popover-content'], & [data-slot='dropdown-menu-content'], & [data-slot='select-content'] {
+      background: var(--popover);
+    }
+    & [data-slot='dialog-overlay'], & [data-slot='sheet-overlay'], & [data-slot='drawer-overlay'], & [data-slot='alert-dialog-overlay'] {
+      background: rgb(8 8 14 / 0.42); -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    & [data-slot='dialog-content'], & [data-slot='alert-dialog-content'] { border-radius: 1.75rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    & [data-slot='drawer-content'] { border-radius: 2rem 2rem 0 0; }
+    & [data-slot='popover-content'], & [data-slot='dropdown-menu-content'], & [data-slot='select-content'] { border-radius: 1.25rem; }
+    & [data-slot='dropdown-menu-item'], & [data-slot='select-item'] { min-height: 2.75rem; border-radius: 0.875rem; font-size: 0.9375rem; }
+
+    & .glass-card, & .app-shell [data-slot='card'], & .app-shell .bg-white {
+      background: var(--glass-card);
+      box-shadow: var(--glass-edge), var(--glass-shadow);
+    }
+    & .glass-card, & .app-shell [data-slot='card'] { border: 1px solid var(--glass-line); }
+    & .glass-card { border-radius: 1.65rem; }
+    & .glass-tile { background: var(--glass-tile); border: 1px solid var(--glass-line); border-radius: 1.15rem; }
+    & .app-shell [data-slot='card'] .bg-white, & .app-shell [data-slot='card'] .bg-background { background: var(--glass-tile); box-shadow: none; }
+    & .app-shell .glass-scroll { scrollbar-width: none; overscroll-behavior-x: contain; }
+    & .app-shell .glass-scroll::-webkit-scrollbar { display: none; }
+
+    /* Touch: bigger targets, a soft press, no zoom when a field is focused */
+    & [data-slot='button'], & .glass-press { touch-action: manipulation; transition: scale 0.28s var(--glass-spring), background-color 0.2s, opacity 0.2s; }
+    & [data-slot='button']:active, & .glass-press:active { scale: 0.96; }
+    & [data-slot='button']:not([data-size^='icon']):not([data-variant='link']) { min-height: 2.75rem; padding-inline: 1rem; border-radius: 999px; }
+    & [data-slot='button'][data-size^='icon'] { min-width: 2.75rem; min-height: 2.75rem; border-radius: 999px; }
+    & [data-slot='button'][data-variant='outline'], & [data-slot='button'][data-variant='secondary'] {
+      background: var(--glass-tile); border-color: var(--glass-line); color: var(--foreground); box-shadow: var(--glass-edge);
+    }
+    & [data-slot='button'][data-variant='outline'].text-destructive { color: var(--destructive); }
+    & [data-slot='input'], & [data-slot='select-trigger'], & [data-slot='textarea'], & .app-shell select {
+      min-height: 2.875rem; border-radius: 1rem; font-size: 1rem; background-color: var(--glass-tile); border-color: var(--input); color: var(--foreground);
+    }
+    & [data-slot='input'][type='date'] { -webkit-appearance: none; appearance: none; }
+    & [data-slot='tabs-list'] { background: var(--glass-tile); border: 1px solid var(--glass-line); border-radius: 1.4rem; box-shadow: var(--glass-edge); }
+    & [data-slot='tabs-trigger'] { min-height: 2.75rem; border-radius: 1.1rem; }
+    & [data-slot='tabs-trigger'][data-state='active'] { background: #2463f5; border-color: transparent; color: #fff; }
+    & [data-slot='checkbox'] { position: relative; width: 1.5rem; height: 1.5rem; border-radius: 0.5rem; }
+    & [data-slot='checkbox']::after { content: ''; position: absolute; inset: -0.625rem; }
+
+    & .app-shell .bg-\[\#4f46e5\], & [data-slot='button'][data-variant='default']:not([class*='bg-red']):not([class*='bg-destructive']) { background-color: #2463f5; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 22px -12px rgb(36 99 245 / 0.8); }
+    & .app-shell .bg-\[\#f7f8fd\], & .app-shell .bg-\[\#e9ebf5\] { background: var(--glass-tile); }
+  }
+
+  /* Rail beside the page on iPads */
+  @media (width >= 48rem) and (height >= 31rem) {
+    :root:has(.app-shell) .app-content { margin-left: 6.75rem; }
+    :root:has(.app-shell) .app-header { left: 6.75rem; padding-left: 0; padding-right: 1.25rem; }
+    :root:has(.app-shell) .app-main { padding: calc(4.75rem + env(safe-area-inset-top)) 1.25rem 1.5rem 0; }
+  }
+
+  :root.dark:has(.app-shell) {
+    & .app-shell::before {
+      background: linear-gradient(180deg, rgb(5 5 6 / 0.1), rgb(5 5 6 / 0.72) 62%, #050506), url('/images/glass/drape.jpg') center top / cover, #050506;
+    }
+    & .bg-white\/95, & .bg-slate-50, & .bg-slate-100, & .bg-slate-200 { background-color: rgb(255 255 255 / 0.08); }
+    & .bg-slate-300 { background-color: rgb(255 255 255 / 0.28); }
+    & .text-slate-950, & .text-slate-900, & .text-slate-800, & .text-slate-700 { color: #f7f7f9; }
+    & .text-slate-600, & .text-slate-500 { color: #b7b7c1; }
+    & .text-slate-400, & .text-slate-300 { color: #a0a0ab; }
+    & .border-slate-50, & .border-slate-100, & .border-slate-200, & .border-slate-300, & .divide-slate-50 > *, & .divide-slate-100 > * { border-color: rgb(255 255 255 / 0.12); }
+    & .hover\:bg-slate-50:hover, & .hover\:bg-slate-100:hover, & .hover\:bg-white:hover { background-color: rgb(255 255 255 / 0.12); }
+    & .hover\:text-slate-900:hover, & .hover\:text-slate-950:hover, & .hover\:text-slate-600:hover { color: #fff; }
+    & [data-slot='badge'][data-variant='destructive'] { color: #ffb3aa; }
+    & .text-indigo-500, & .text-indigo-600, & .text-indigo-700, & .text-indigo-800, & .text-indigo-900 { color: var(--color-indigo-300); }
+    & .bg-indigo-50, & .bg-indigo-100 { background-color: color-mix(in oklab, var(--color-indigo-500) 20%, transparent); }
+    & .border-indigo-50, & .border-indigo-100, & .border-indigo-200, & .border-indigo-300 { border-color: color-mix(in oklab, var(--color-indigo-400) 35%, transparent); }
+    & .text-blue-500, & .text-blue-600, & .text-blue-700, & .text-blue-800, & .text-blue-900 { color: var(--color-blue-300); }
+    & .bg-blue-50, & .bg-blue-100 { background-color: color-mix(in oklab, var(--color-blue-500) 20%, transparent); }
+    & .border-blue-50, & .border-blue-100, & .border-blue-200, & .border-blue-300 { border-color: color-mix(in oklab, var(--color-blue-400) 35%, transparent); }
+    & .text-sky-500, & .text-sky-600, & .text-sky-700, & .text-sky-800, & .text-sky-900 { color: var(--color-sky-300); }
+    & .bg-sky-50, & .bg-sky-100 { background-color: color-mix(in oklab, var(--color-sky-500) 20%, transparent); }
+    & .border-sky-50, & .border-sky-100, & .border-sky-200, & .border-sky-300 { border-color: color-mix(in oklab, var(--color-sky-400) 35%, transparent); }
+    & .text-cyan-500, & .text-cyan-600, & .text-cyan-700, & .text-cyan-800, & .text-cyan-900 { color: var(--color-cyan-300); }
+    & .bg-cyan-50, & .bg-cyan-100 { background-color: color-mix(in oklab, var(--color-cyan-500) 20%, transparent); }
+    & .border-cyan-50, & .border-cyan-100, & .border-cyan-200, & .border-cyan-300 { border-color: color-mix(in oklab, var(--color-cyan-400) 35%, transparent); }
+    & .text-teal-500, & .text-teal-600, & .text-teal-700, & .text-teal-800, & .text-teal-900 { color: var(--color-teal-300); }
+    & .bg-teal-50, & .bg-teal-100 { background-color: color-mix(in oklab, var(--color-teal-500) 20%, transparent); }
+    & .border-teal-50, & .border-teal-100, & .border-teal-200, & .border-teal-300 { border-color: color-mix(in oklab, var(--color-teal-400) 35%, transparent); }
+    & .text-green-500, & .text-green-600, & .text-green-700, & .text-green-800, & .text-green-900 { color: var(--color-green-300); }
+    & .bg-green-50, & .bg-green-100 { background-color: color-mix(in oklab, var(--color-green-500) 20%, transparent); }
+    & .border-green-50, & .border-green-100, & .border-green-200, & .border-green-300 { border-color: color-mix(in oklab, var(--color-green-400) 35%, transparent); }
+    & .text-emerald-500, & .text-emerald-600, & .text-emerald-700, & .text-emerald-800, & .text-emerald-900 { color: var(--color-emerald-300); }
+    & .bg-emerald-50, & .bg-emerald-100 { background-color: color-mix(in oklab, var(--color-emerald-500) 20%, transparent); }
+    & .border-emerald-50, & .border-emerald-100, & .border-emerald-200, & .border-emerald-300 { border-color: color-mix(in oklab, var(--color-emerald-400) 35%, transparent); }
+    & .text-amber-500, & .text-amber-600, & .text-amber-700, & .text-amber-800, & .text-amber-900 { color: var(--color-amber-300); }
+    & .bg-amber-50, & .bg-amber-100 { background-color: color-mix(in oklab, var(--color-amber-500) 20%, transparent); }
+    & .border-amber-50, & .border-amber-100, & .border-amber-200, & .border-amber-300 { border-color: color-mix(in oklab, var(--color-amber-400) 35%, transparent); }
+    & .text-yellow-500, & .text-yellow-600, & .text-yellow-700, & .text-yellow-800, & .text-yellow-900 { color: var(--color-yellow-300); }
+    & .bg-yellow-50, & .bg-yellow-100 { background-color: color-mix(in oklab, var(--color-yellow-500) 20%, transparent); }
+    & .border-yellow-50, & .border-yellow-100, & .border-yellow-200, & .border-yellow-300 { border-color: color-mix(in oklab, var(--color-yellow-400) 35%, transparent); }
+    & .text-orange-500, & .text-orange-600, & .text-orange-700, & .text-orange-800, & .text-orange-900 { color: var(--color-orange-300); }
+    & .bg-orange-50, & .bg-orange-100 { background-color: color-mix(in oklab, var(--color-orange-500) 20%, transparent); }
+    & .border-orange-50, & .border-orange-100, & .border-orange-200, & .border-orange-300 { border-color: color-mix(in oklab, var(--color-orange-400) 35%, transparent); }
+    & .text-red-500, & .text-red-600, & .text-red-700, & .text-red-800, & .text-red-900 { color: var(--color-red-300); }
+    & .bg-red-50, & .bg-red-100 { background-color: color-mix(in oklab, var(--color-red-500) 20%, transparent); }
+    & .border-red-50, & .border-red-100, & .border-red-200, & .border-red-300 { border-color: color-mix(in oklab, var(--color-red-400) 35%, transparent); }
+    & .text-rose-500, & .text-rose-600, & .text-rose-700, & .text-rose-800, & .text-rose-900 { color: var(--color-rose-300); }
+    & .bg-rose-50, & .bg-rose-100 { background-color: color-mix(in oklab, var(--color-rose-500) 20%, transparent); }
+    & .border-rose-50, & .border-rose-100, & .border-rose-200, & .border-rose-300 { border-color: color-mix(in oklab, var(--color-rose-400) 35%, transparent); }
+    & .text-pink-500, & .text-pink-600, & .text-pink-700, & .text-pink-800, & .text-pink-900 { color: var(--color-pink-300); }
+    & .bg-pink-50, & .bg-pink-100 { background-color: color-mix(in oklab, var(--color-pink-500) 20%, transparent); }
+    & .border-pink-50, & .border-pink-100, & .border-pink-200, & .border-pink-300 { border-color: color-mix(in oklab, var(--color-pink-400) 35%, transparent); }
+    & .text-purple-500, & .text-purple-600, & .text-purple-700, & .text-purple-800, & .text-purple-900 { color: var(--color-purple-300); }
+    & .bg-purple-50, & .bg-purple-100 { background-color: color-mix(in oklab, var(--color-purple-500) 20%, transparent); }
+    & .border-purple-50, & .border-purple-100, & .border-purple-200, & .border-purple-300 { border-color: color-mix(in oklab, var(--color-purple-400) 35%, transparent); }
+    & .text-violet-500, & .text-violet-600, & .text-violet-700, & .text-violet-800, & .text-violet-900 { color: var(--color-violet-300); }
+    & .bg-violet-50, & .bg-violet-100 { background-color: color-mix(in oklab, var(--color-violet-500) 20%, transparent); }
+    & .border-violet-50, & .border-violet-100, & .border-violet-200, & .border-violet-300 { border-color: color-mix(in oklab, var(--color-violet-400) 35%, transparent); }
+  }
+}
+
+@keyframes glass-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes glass-shimmer { 50% { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell .app-page { animation: none !important; transition-duration: 0.01ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+/* Easier to read when the device asks for less transparency */
+@media (prefers-reduced-transparency: reduce) {
+  :root:has(.app-shell) { --glass-card: #fff; --glass-float: #fff; --popover: #fff; }
+  :root.dark:has(.app-shell) { --glass-card: #1b1b20; --glass-float: #1b1b20; --popover: #1b1b20; }
+}

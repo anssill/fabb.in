@@ -12,7 +12,7 @@ import { AddPaymentDialog } from './AddPaymentDialog'
 import { CancelBookingDialog } from './CancelBookingDialog'
 import { safeJsonParse } from '@/lib/api-utils'
 
-interface BookingActionsProps {
+export interface BookingActionsProps {
   booking: {
     id: string
     status: string
