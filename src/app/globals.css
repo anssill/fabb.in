@@ -161,3 +161,10 @@
     border-radius: 0 !important;
   }
 }
+
+/* Fingers scroll but never zoom; Safari ignores the viewport setting, so it needs this too */
+@media (pointer: coarse) {
+  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* Smaller text in a field makes iPhones zoom in when it is tapped */
+  input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea { font-size: max(1rem, 16px) !important; }
+}

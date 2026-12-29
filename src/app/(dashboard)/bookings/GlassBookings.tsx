@@ -45,7 +45,7 @@ export function GlassBookings({ bookings, loading, error, retry, search, setSear
     {error ? <div role="alert" className="glass-card space-y-3 p-6 text-center text-sm text-destructive"><p>{error}</p><Button variant="outline" onClick={retry}>Retry</Button></div>
       : loading && !bookings.length ? <div role="status" aria-label="Loading bookings" className="animate-pulse space-y-3">{[0, 1, 2, 3, 4].map(row => <div key={row} className="glass-card h-24" />)}</div>
       : !rows.length ? <div className="glass-card px-6 py-14 text-center"><Shirt className="mx-auto mb-3 size-7 text-muted-foreground" /><p className="font-medium">{search.trim() ? 'No bookings match your search' : 'Nothing here right now'}</p></div>
-      : <ul key={view} className={`glass-stagger grid gap-3 ${loading ? 'opacity-60' : ''} ${currentId ? '' : 'split:grid-cols-2'}`}>{rows.map(booking => {
+      : <ul key={view} className={`glass-stagger grid grid-cols-1 gap-3 ${loading ? 'opacity-60' : ''} ${currentId ? '' : 'split:grid-cols-2'}`}>{rows.map(booking => {
         const customer = one(booking.customer), items = booking.booking_items ?? [], first = items[0]
         const late = isRentalOverdue(booking.status, booking.return_date)
         const out = ['picked_up', 'partially_returned'].includes(booking.status)

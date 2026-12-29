@@ -8,7 +8,7 @@ import { GLASS_QUERY, useMedia } from '@/lib/use-media'
 const PRESSABLE = 'a[href], button, summary, select, [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="option"], input[type="checkbox"], input[type="radio"]'
 const SHEET = '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"]'
 
-/** Phones and iPads only: vibration, swipe down to close a popup, and popups that stay above the keyboard. */
+/** Phones and iPads only: no pinch zoom, vibration, swipe down to close a popup, and popups that stay above the keyboard. */
 export function TouchFeel() {
   return useMedia(GLASS_QUERY) ? <Feel /> : null
 }
@@ -33,6 +33,13 @@ function Feel() {
     }
     document.addEventListener('click', tap, true)
     return () => document.removeEventListener('click', tap, true)
+  }, [])
+
+  useEffect(() => {
+    // Safari's own pinch event; no other browser sends it.
+    const stop = (event: Event) => event.preventDefault()
+    document.addEventListener('gesturestart', stop, { passive: false })
+    return () => document.removeEventListener('gesturestart', stop)
   }, [])
 
   useEffect(() => {
