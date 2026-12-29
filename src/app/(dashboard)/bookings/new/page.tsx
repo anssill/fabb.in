@@ -23,6 +23,9 @@ import { PricingStep } from './steps/PricingStep'
 import { PaymentStep } from './steps/PaymentStep'
 import { ReceiptStep } from './steps/ReceiptStep'
 import { calculateBookingPricing, applyBookingTax } from '@/lib/booking-pricing'
+import { SizeSheetEditor } from '@/components/size-sheet/SizeSheetEditor'
+import { SizeReviewDialog } from './steps/SizeReviewDialog'
+import { EMPTY_SHEET, personRates, sheetError, type SizeSheet } from '@/lib/size-sheet'
 
 export interface BookingCustomer {
   id?: string
@@ -111,7 +114,7 @@ export default function NewBookingPage() {
 function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
   const router = useRouter()
   const requestId = useRef<string>(crypto.randomUUID())
-  const { activeBranch, staff } = useAppStore()
+  const { activeBranch, staff, branches } = useAppStore()
   const [currentStep, setCurrentStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [uploadingCondition, setUploadingCondition] = useState(false)
@@ -124,6 +127,12 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
   const [items, setItems] = useState<BookingItem[]>([])
   const [dates, setDates] = useState<BookingDates>({ event_date: '', pickup_date: '', return_date: '', order_taken_by: staff?.name ?? '' })
   const pricing: BookingPricing = { ...applyBookingTax(calculateBookingPricing(items), activeBranch?.settings?.invoice), discount_type: 'flat', discount_value: 0 }
+  const [sizeSheet, setSizeSheet] = useState<SizeSheet>(EMPTY_SHEET)
+  const [openPersonId, setOpenPersonId] = useState<string | null>(null)
+  const [reviewingSizes, setReviewingSizes] = useState(false)
+  const sizesError = sheetError(sizeSheet)
+  const itemsTotal = calculateBookingPricing(items).total_amount
+  const sizeStock = { businessId: staff?.business_id, branchId: activeBranch?.id, pickupDate: dates.pickup_date, returnDate: dates.return_date }
   const [payment, setPayment] = useState<BookingPayment>({
     advance_amount: 0, deposit_amount: 0, method: 'cash',
   })
@@ -134,6 +143,7 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
     setItems(draft.items)
     setDates(draft.dates)
     setPayment(draft.payment)
+    setSizeSheet(Array.isArray(draft.sizeSheet?.persons) ? draft.sizeSheet : EMPTY_SHEET)
     setCustomBookingNumber(draft.customBookingNumber ?? '')
     setCurrentStep(Math.max(0, Math.min(draft.currentStep, 4)))
     toast.success('Booking draft restored')
@@ -141,7 +151,7 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
 
   // Draft auto-save
   const { clearDraft, saveDraft, ready: draftReady } = useBookingDraft(
-    { currentStep, customer, items, dates, pricing, payment, customBookingNumber, requestId: requestId.current },
+    { currentStep, customer, items, dates, pricing, payment, sizeSheet, customBookingNumber, requestId: requestId.current },
     {
       businessId: staff?.business_id ?? undefined,
       branchId: activeBranch?.id ?? undefined,
@@ -155,12 +165,12 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
     switch (currentStep) {
       case 0: return !!customer.name && !!customer.phone && customer.phone.length >= 10
       case 1: return !!dates.event_date && !!dates.pickup_date && !!dates.return_date && dates.return_date >= dates.pickup_date
-      case 2: return items.length > 0 && !!dates.pickup_date && dates.return_date >= dates.pickup_date
+      case 2: return items.length > 0 && !sizesError && !!dates.pickup_date && dates.return_date >= dates.pickup_date
       case 3: return items.length > 0 && pricing.total_amount >= 0
-      case 4: return !paymentError(payment.advance_amount, payment) && !paymentError(payment.deposit_amount, { method: payment.deposit_method ?? payment.method, reference: payment.deposit_reference, splits: payment.deposit_splits }) && !bookingNumberError(customBookingNumber) && Number.isFinite(payment.advance_amount) && payment.advance_amount >= 0 && payment.advance_amount <= pricing.total_amount && Number.isFinite(payment.deposit_amount) && payment.deposit_amount >= 0
+      case 4: return !sizesError && !paymentError(payment.advance_amount, payment) && !paymentError(payment.deposit_amount, { method: payment.deposit_method ?? payment.method, reference: payment.deposit_reference, splits: payment.deposit_splits }) && !bookingNumberError(customBookingNumber) && Number.isFinite(payment.advance_amount) && payment.advance_amount >= 0 && payment.advance_amount <= pricing.total_amount && Number.isFinite(payment.deposit_amount) && payment.deposit_amount >= 0
       default: return true
     }
-  }, [currentStep, customer, items, dates, pricing, payment, customBookingNumber])
+  }, [currentStep, customer, items, dates, pricing, payment, customBookingNumber, sizesError])
 
   const handleNext = () => {
     setCurrentStep((s) => Math.min(s + 1, STEPS.length - 1))
@@ -190,6 +200,7 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
         dates,
         pricing,
         payment,
+        sizeSheet,
         staffId: staff.id,
         businessId: staff.business_id!,
         branchId: activeBranch.id
@@ -199,6 +210,7 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
 
       setCreatedBookingId(result.bookingId!)
       setCreatedBookingNumber(result.bookingNumber!)
+      setReviewingSizes(false)
       setCurrentStep(5) // Receipt step
       await clearDraft() // Remove saved draft on success
       toast.success(`Booking ${result.bookingNumber} created!`)
@@ -261,12 +273,19 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
         <div>
           {currentStep === 0 && <CustomerStep customer={customer} setCustomer={setCustomer} />}
           {currentStep === 1 && <DatesStep dates={dates} setDates={setDates} />}
-          {currentStep === 2 && <><ItemsStep items={items} setItems={setItems} dates={dates} setDates={setDates} /><BookingPreparation dates={dates} setDates={setDates} requestId={requestId.current} onUploadingChange={setUploadingCondition} /></>}
+          {currentStep === 2 && <><ItemsStep items={items} setItems={setItems} dates={dates} setDates={setDates} /><BookingPreparation dates={dates} setDates={setDates} requestId={requestId.current} onUploadingChange={setUploadingCondition} />
+            <div className="border-t p-4 sm:p-6"><SizeSheetEditor sheet={sizeSheet} setSheet={setSizeSheet} rates={personRates(activeBranch?.settings)} itemsTotal={itemsTotal} stock={sizeStock} branches={branches} openId={openPersonId} setOpenId={setOpenPersonId} />
+              {sizesError && <p className="mt-3 text-sm text-destructive">{sizesError}</p>}</div></>}
           {currentStep === 3 && <PricingStep items={items} setItems={setItems} />}
           {currentStep === 4 && <PaymentStep customBookingNumber={customBookingNumber} setCustomBookingNumber={setCustomBookingNumber} payment={payment} setPayment={setPayment} totalAmount={pricing.total_amount} />}
-          {currentStep === 5 && <ReceiptStep onCreateAnother={onCreateAnother} bookingNumber={createdBookingNumber} bookingId={createdBookingId} customer={customer} items={items} dates={dates} pricing={pricing} payment={payment} />}
+          {currentStep === 5 && <ReceiptStep onCreateAnother={onCreateAnother} bookingNumber={createdBookingNumber} bookingId={createdBookingId} customer={customer} items={items} dates={dates} pricing={pricing} payment={payment} persons={sizeSheet.enabled ? sizeSheet.persons : []} />}
         </div>
       </Card>
+
+      <SizeReviewDialog open={reviewingSizes} saving={saving} persons={sizeSheet.persons} itemsTotal={itemsTotal} stock={sizeStock}
+        branchNames={Object.fromEntries(branches.map(branch => [branch.id, branch.name]))}
+        onClose={() => setReviewingSizes(false)} onConfirm={handleSubmit}
+        onEdit={id => { setOpenPersonId(id); setReviewingSizes(false); setCurrentStep(2) }} />
 
       {/* Navigation */}
       {currentStep < 5 && (
@@ -281,8 +300,8 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           ) : (
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[160px]" onClick={handleSubmit} disabled={!canProceed() || saving}>
-              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating...</> : 'Confirm & Create →'}
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[160px]" onClick={() => sizeSheet.enabled ? setReviewingSizes(true) : handleSubmit()} disabled={!canProceed() || saving}>
+              {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating...</> : sizeSheet.enabled ? 'Review sizes →' : 'Confirm & Create →'}
             </Button>
           )}
         </div>

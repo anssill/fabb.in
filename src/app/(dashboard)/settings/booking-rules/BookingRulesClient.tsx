@@ -11,6 +11,7 @@ import { useAppStore } from '@/lib/store'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
+import { MAX_RATE, PIECES, personRates, validRate, type PersonRates } from '@/lib/size-sheet'
 import { BookingNumberingSettings } from './BookingNumberingSettings'
 
 export function BookingRulesClient() {
@@ -31,8 +32,11 @@ function BookingRulesClientForm() {
   const [maxBookingWindow, setMaxBookingWindow] = useState<number>(settings.max_booking_window ?? 180)
   const [minRentalDays, setMinRentalDays] = useState<number>(settings.min_rental_days ?? 1)
 
+  const [rates, setRates] = useState<PersonRates>(() => personRates(settings))
+
   async function handleSave() {
     if (!activeBranch) return
+    if (!Object.values(rates).every(validRate)) { toast.error('Enter valid size sheet rates'); return }
     if (![advancePct, depositPct].every(v => Number.isFinite(v) && v >= 0 && v <= 100) || !Number.isInteger(maxBookingWindow) || maxBookingWindow < 1 || maxBookingWindow > 730 || !Number.isInteger(minRentalDays) || minRentalDays < 1 || minRentalDays > 30) { toast.error('Enter percentages from 0 to 100, advance days from 1 to 730, and rental days from 1 to 30'); return }
     setIsSaving(true)
     try {
@@ -42,6 +46,7 @@ function BookingRulesClientForm() {
         deposit_default_pct: depositPct,
         max_booking_window: maxBookingWindow,
         min_rental_days: minRentalDays,
+        person_rates: rates,
       }
       const { error } = await supabase
         .from('branches')
@@ -131,6 +136,23 @@ function BookingRulesClientForm() {
               <p className="text-xs text-slate-400">Minimum rental duration per booking.</p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm border-slate-200">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-semibold">Size Sheet Rates</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            {[...PIECES.map(({ key, label }) => ({ key, label: key === 'loafer' ? 'Loafer (normal)' : label })), { key: 'loafer_premium' as const, label: 'Loafer (premium)' }].map(({ key, label }) => (
+              <div key={key} className="space-y-2">
+                <Label htmlFor={`rate-${key}`}>{label} (₹)</Label>
+                <Input id={`rate-${key}`} type="number" min={0} max={MAX_RATE} step="0.01" value={rates[key]} onChange={e => setRates({ ...rates, [key]: Number(e.target.value) })} />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-400">Default rate per person for new size detail rows. Staff can change them in each booking. ₹0 means free.</p>
         </CardContent>
       </Card>
 

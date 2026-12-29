@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
+import type { SizeSheet } from '@/lib/size-sheet'
 import type { BookingCustomer, BookingItem, BookingDates, BookingPricing, BookingPayment } from './page'
 
 export interface DraftState {
@@ -12,6 +13,7 @@ export interface DraftState {
   dates: BookingDates
   pricing: BookingPricing
   payment: BookingPayment
+  sizeSheet?: SizeSheet
   customBookingNumber?: string
   requestId?: string
 }

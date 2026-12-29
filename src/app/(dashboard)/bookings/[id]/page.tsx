@@ -13,6 +13,10 @@ import {
 import Link from 'next/link'
 import { BookingItemsPanel, type BookingPanelItem } from './components/BookingItemsPanel'
 import { EditBookingItemsDialog } from './components/EditBookingItemsDialog'
+import { EditSizeDetailsDialog } from './components/EditSizeDetailsDialog'
+import { PrintStickersButton } from '@/components/size-sheet/PrintStickersButton'
+import { SizeSheetTable, SizeSheetChecks } from '@/components/size-sheet/SizeSheetSummary'
+import { fromPersonRows } from '@/lib/size-sheet'
 import { EditPricingDialog } from './components/EditPricingDialog'
 import { AddPaymentDialog } from './components/AddPaymentDialog'
 import { hasPermission } from '@/lib/permissions'
@@ -78,6 +82,13 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const { data: { user } } = await supabase.auth.getUser()
   const { data: staff } = await supabase.from('staff').select('role, permissions').eq('id', user!.id).single()
   const canPrice = !!staff && hasPermission(staff.role, staff.permissions as Record<string, boolean>, 'manage_bookings')
+  const [{ data: personRows, error: personsError }, { data: branchRows }] = await Promise.all([
+    supabase.from('booking_persons').select('*').eq('booking_id', id).order('sort_order'),
+    supabase.from('branches').select('id, name').eq('business_id', booking.business_id),
+  ])
+  const persons = fromPersonRows(personRows ?? [])
+  const branchNames = Object.fromEntries((branchRows ?? []).map(row => [row.id, row.name]))
+  const itemsTotal = Math.round((Number(booking.subtotal) - Number(booking.discount_amount)) * 100) / 100
   const canPay = !!staff && hasPermission(staff.role, staff.permissions as Record<string, boolean>, 'manage_payments')
 
   const customer = Array.isArray(booking.customer) ? booking.customer[0] : booking.customer
@@ -113,6 +124,10 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
       line_total: Number(bi.line_total ?? bi.subtotal ?? Number(bi.price) * bi.quantity * bi.rental_days),
     })) as BookingPanelItem[],
   }
+
+  const reservedSizes = bookingEditorProps.reservesStock
+    ? Object.fromEntries(bookingEditorProps.items.map(item => [item.variant_id, item.quantity])) : {}
+  const stickerBooking = { bookingNumber: booking.booking_number, pickupDate: booking.pickup_date, branchNames }
 
   const statusSteps = ['hold', 'confirmed', 'picked_up', 'partially_returned', 'returned', 'closed']
   const currentStepIdx = statusSteps.indexOf(booking.status)
@@ -151,6 +166,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           />
           <DownloadInvoiceButton booking={booking} />
           {canPrice && ['draft', 'quote', 'hold', 'confirmed'].includes(booking.status) && <EditBookingItemsDialog {...bookingEditorProps} />}
+          {canPrice && !personsError && !['closed', 'cancelled'].includes(booking.status) && <EditSizeDetailsDialog bookingId={booking.id} businessId={booking.business_id} branchId={booking.branch_id} updatedAt={booking.updated_at} pickupDate={booking.pickup_date} returnDate={booking.return_date} itemsTotal={itemsTotal} persons={persons} reserved={reservedSizes} />}
+          <PrintStickersButton persons={persons} booking={stickerBooking} />
           {canPrice && ['picked_up', 'partially_returned', 'returned'].includes(booking.status) && <EditPricingDialog bookingId={booking.id} updatedAt={booking.updated_at} existingDiscount={Number(booking.discount_amount)} tax={Number(booking.tax_amount)} items={(booking.booking_items || []).map((bi: { id: string; item_name: string; size: string | null; price: number; quantity: number; rental_days: number; discount_percent: number; discount_flat: number | null; rate_basis: string }) => ({ id: bi.id, item_name: bi.item_name, size: bi.size || '', price: Number(bi.price), quantity: bi.quantity, rental_days: bi.rental_days, discount_percent: Number(bi.discount_percent), discount_flat: bi.discount_flat == null ? null : Number(bi.discount_flat), rate_basis: bi.rate_basis }))} />}
           <BookingActions booking={{
             id: booking.id,
@@ -446,6 +463,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         {/* TAB 3 — ITEMS */}
         <TabsContent value="items" className="mt-4">
           <BookingItemsPanel {...bookingEditorProps} canManage={canPrice} status={booking.status} />
+          {persons.length > 0 && <Card className="mt-4"><CardHeader><CardTitle className="text-sm font-semibold">Size details ({persons.length} people)</CardTitle></CardHeader>
+            <CardContent className="space-y-4"><SizeSheetTable persons={persons} branchNames={branchNames} /><SizeSheetChecks persons={persons} itemsTotal={itemsTotal} /></CardContent></Card>}
         </TabsContent>
 
         {/* TAB 4 — TIMELINE */}

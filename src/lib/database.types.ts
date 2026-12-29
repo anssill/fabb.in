@@ -412,6 +412,102 @@ export type Database = {
           },
         ]
       }
+      booking_persons: {
+        Row: {
+          id: string
+          booking_id: string
+          business_id: string
+          branch_id: string
+          sort_order: number
+          name: string
+          is_groom: boolean
+          suit_size: string | null
+          suit_rate: number
+          suit_included: boolean
+          waistcoat_size: string | null
+          waistcoat_rate: number
+          waistcoat_included: boolean
+          pant_size: string | null
+          pant_rate: number
+          pant_included: boolean
+          shirt_size: string | null
+          shirt_rate: number
+          shirt_included: boolean
+          kurtha_size: string | null
+          kurtha_rate: number
+          kurtha_included: boolean
+          loafer_size: string | null
+          loafer_rate: number
+          loafer_included: boolean
+          note: string | null
+          personal_note: string | null
+          source_branch_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          booking_id: string
+          business_id: string
+          branch_id: string
+          sort_order: number
+          name: string
+          is_groom?: boolean
+          suit_size?: string | null
+          suit_rate?: number
+          suit_included?: boolean
+          waistcoat_size?: string | null
+          waistcoat_rate?: number
+          waistcoat_included?: boolean
+          pant_size?: string | null
+          pant_rate?: number
+          pant_included?: boolean
+          shirt_size?: string | null
+          shirt_rate?: number
+          shirt_included?: boolean
+          kurtha_size?: string | null
+          kurtha_rate?: number
+          kurtha_included?: boolean
+          loafer_size?: string | null
+          loafer_rate?: number
+          loafer_included?: boolean
+          note?: string | null
+          personal_note?: string | null
+          source_branch_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          booking_id?: string
+          business_id?: string
+          branch_id?: string
+          sort_order?: number
+          name?: string
+          is_groom?: boolean
+          suit_size?: string | null
+          suit_rate?: number
+          suit_included?: boolean
+          waistcoat_size?: string | null
+          waistcoat_rate?: number
+          waistcoat_included?: boolean
+          pant_size?: string | null
+          pant_rate?: number
+          pant_included?: boolean
+          shirt_size?: string | null
+          shirt_rate?: number
+          shirt_included?: boolean
+          kurtha_size?: string | null
+          kurtha_rate?: number
+          kurtha_included?: boolean
+          loafer_size?: string | null
+          loafer_rate?: number
+          loafer_included?: boolean
+          note?: string | null
+          personal_note?: string | null
+          source_branch_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       booking_payments: {
         Row: {
           amount: number
@@ -3683,6 +3779,7 @@ export type Database = {
     Functions: {
       search_booking_ids: { Args: { p_branch_id: string; p_term: string }; Returns: { id: string }[] }
       search_business_customers: { Args: { p_term: string }; Returns: Json }
+      save_booking_persons: { Args: { p_booking_id: string; p_persons: Json; p_expected_updated_at: string }; Returns: undefined }
       update_booking_items: { Args: { p_booking_id: string; p_items: Json; p_expected_updated_at: string; p_overbook_reason?: string }; Returns: undefined }
       save_booking_number_settings: { Args: { p_branch_id: string; p_prefix: string; p_next_number: number }; Returns: Json }
       create_priced_booking: { Args: { p_input: Json }; Returns: Json }
