@@ -30,7 +30,7 @@ export default async function InventoryPage() {
     <div className="mx-auto max-w-[1440px] space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[1.65rem] font-semibold tracking-tight text-foreground">Rental inventory</h1>
+          <h1 className="page-title text-[1.65rem] font-semibold tracking-tight text-foreground">Rental inventory</h1>
           <p className="text-sm text-muted-foreground">Availability is calculated for the pickup and return dates you choose.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -42,7 +42,7 @@ export function NotificationsList({ initialNotifications }: NotificationsListPro
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Notifications</h1>
+          <h1 className="page-title text-[1.65rem] font-semibold tracking-normal text-slate-950">Notifications</h1>
           <p className="text-sm text-slate-500">Stay updated on your bookings and activities</p>
         </div>
         <Button 

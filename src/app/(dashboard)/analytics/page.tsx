@@ -113,7 +113,7 @@ export default async function AnalyticsPage({
       {/* Header + Date selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Analytics</h1>
+          <h1 className="page-title text-[1.65rem] font-semibold tracking-normal text-slate-950">Analytics</h1>
           <p className="text-sm text-slate-500">Business performance — {PERIOD_LABELS[period]}</p>
         </div>
         <Suspense fallback={null}>
