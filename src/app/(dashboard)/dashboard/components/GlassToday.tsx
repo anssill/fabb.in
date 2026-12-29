@@ -17,7 +17,7 @@ export function GlassToday({ today, pickups, returns, overdue, functions }: { to
   const chips = [['Pickups', waiting.length, 'pickups'], ['Returns', returns.length, 'returns'], ['Overdue', overdue.length, 'overdue'], ['With customer', null, 'out']] as const
 
   return <section aria-label="Today" className="hidden gap-4 glass:grid split:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-    <div className="glass-hero glass-today -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] flex min-h-[25rem] flex-col overflow-hidden rounded-b-[2.25rem] glass-scene px-4 pb-5 pt-[calc(6rem+env(safe-area-inset-top))] text-white pad:mx-0 pad:rounded-[2.25rem] split:min-h-[calc(100dvh-1.5rem)]">
+    <div className="glass-hero -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] flex min-h-[25rem] flex-col overflow-hidden rounded-b-[2.25rem] bg-[#1a0f0c] bg-[url('/images/glass/drape.jpg')] bg-cover bg-center px-4 pb-5 pt-[calc(6rem+env(safe-area-inset-top))] text-white pad:mx-0 pad:rounded-[2.25rem] split:min-h-[calc(100dvh-1.5rem)]">
       <div className="my-auto py-6 text-center [text-shadow:0_2px_18px_rgb(0_0_0/0.45)]">
         <p className="text-2xl">{date.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })}</p>
         <h1 className="text-[4rem] font-bold uppercase leading-none tracking-tight split:text-[5rem]">{date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</h1>
@@ -28,7 +28,7 @@ export function GlassToday({ today, pickups, returns, overdue, functions }: { to
       </div>
       <div className="flex items-center justify-between gap-3 rounded-[1.65rem] border border-white/20 bg-black/40 p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] backdrop-blur-xl">
         <div className="min-w-0"><p className="text-sm text-white/80">To collect</p><p className="truncate text-2xl font-semibold">{money(toCollect)}</p></div>
-        <Link href={next ? waiting.length === 1 ? `/bookings/${next.id}/pickup` : '/bookings?view=pickups' : '/bookings/new'} className="glass-press grid h-14 shrink-0 place-items-center rounded-full glass-hero-action bg-[#4f46e5] px-7 text-base font-semibold text-white">{next ? 'Start pickup' : 'New booking'}</Link>
+        <Link href={next ? waiting.length === 1 ? `/bookings/${next.id}/pickup` : '/bookings?view=pickups' : '/bookings/new'} className="glass-press grid h-14 shrink-0 place-items-center rounded-full bg-[#4f46e5] px-7 text-base font-semibold text-white">{next ? 'Start pickup' : 'New booking'}</Link>
       </div>
     </div>
     <div className="glass-stagger min-w-0 space-y-4">

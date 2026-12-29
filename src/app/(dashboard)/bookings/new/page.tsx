@@ -230,7 +230,7 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 glass:space-y-4 pad:max-w-none">
-      <div className="glass-hero relative -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] hidden min-h-52 flex-col justify-end gap-3 overflow-hidden rounded-b-[2.25rem] glass-scene px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-white glass:flex pad:mx-0 pad:rounded-[2.25rem]">
+      <div className="glass-hero relative -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] hidden min-h-52 flex-col justify-end gap-3 overflow-hidden rounded-b-[2.25rem] bg-[#1a0f0c] bg-[url('/images/glass/drape.jpg')] bg-cover bg-[20%_70%] px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-white glass:flex pad:mx-0 pad:rounded-[2.25rem]">
         <button type="button" aria-label="Close new booking" onClick={() => router.push('/bookings')} className="glass-press mb-auto grid size-11 place-items-center rounded-full border border-white/25 bg-black/40 backdrop-blur-md"><X className="size-5" /></button>
         <div className="flex items-end justify-between gap-3"><h1 className="text-[2.125rem] font-bold leading-tight tracking-tight">{STEPS[currentStep].label}</h1><p className="pb-1.5 text-[0.9375rem]">Step {currentStep + 1} of {STEPS.length}</p></div>
         <div role="progressbar" aria-label="Booking progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={currentStep + 1} className="flex gap-1.5">{STEPS.map((step, index) => <span key={step.label} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${index <= currentStep ? 'bg-[#fff]' : 'bg-[#fff]/25'}`} />)}</div>
