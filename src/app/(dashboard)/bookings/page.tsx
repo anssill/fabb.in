@@ -88,7 +88,7 @@ function BookingsList() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Bookings</h1>
+          <h1 className="page-title text-[1.65rem] font-semibold tracking-normal text-slate-950">Bookings</h1>
           <p className="text-sm text-slate-500">{bookings.length} total bookings across this branch</p>
         </div>
         <Button className="h-10 px-4" asChild>

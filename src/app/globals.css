@@ -7,10 +7,10 @@
 
 /* Phones and iPads (see glass.css). "pad" adds the iPad rail, "split" the iPad list beside a booking. */
 @custom-variant glass {
-  @media screen and (width < 64rem), screen and (pointer: coarse) and (width <= 90rem) { @slot; }
+  @media screen and (pointer: coarse) and (width <= 90rem) { @slot; }
 }
 @custom-variant pad {
-  @media screen and (48rem <= width < 64rem) and (height >= 31rem), screen and (pointer: coarse) and (48rem <= width <= 90rem) and (height >= 31rem) { @slot; }
+  @media screen and (pointer: coarse) and (48rem <= width <= 90rem) and (height >= 31rem) { @slot; }
 }
 @custom-variant split {
   @media screen and (pointer: coarse) and (66rem <= width <= 90rem) and (height >= 31rem) { @slot; }

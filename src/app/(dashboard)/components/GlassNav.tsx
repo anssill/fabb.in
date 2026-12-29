@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LogOut, MoonStar, MoreHorizontal, Plus, Sun, UserRound } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { useAppStore } from '@/lib/store'
@@ -18,7 +18,19 @@ interface Props {
 
 /** Navigation for phones (floating bar) and iPads (rail). Desktop keeps the sidebar. */
 export function GlassNav({ staff, branches }: Props) {
-  const pathname = usePathname()
+  const current = usePathname()
+  // The bar follows the finger at once; the page dims until the next one is ready.
+  const [target, setTarget] = useState<{ from: string; to: string } | null>(null)
+  const going = target && target.from === current && target.to !== current
+  const pathname = going ? target.to : current
+  const go = (to: string) => () => setTarget({ from: current, to })
+  useEffect(() => {
+    if (!going) return
+    const shell = document.querySelector('.app-content')
+    shell?.classList.add('app-pending')
+    const giveUp = setTimeout(() => setTarget(null), 10_000)
+    return () => { clearTimeout(giveUp); shell?.classList.remove('app-pending') }
+  }, [going])
   const [moreOpen, setMoreOpen] = useState(false)
   const toggleTheme = useThemeToggle()
   const signOut = useSignOut()
@@ -45,10 +57,10 @@ export function GlassNav({ staff, branches }: Props) {
         <span aria-hidden className="glass-tile absolute inset-y-0 left-0 rounded-full! transition-[translate,opacity] duration-500 ease-[var(--glass-spring)]"
           style={{ width: `${100 / slots.length}%`, translate: `${Math.max(activeSlot, 0) * 100}% 0`, opacity: activeSlot < 0 ? 0 : 1 }} />
         {slots.map(slot => slot === 'new'
-          ? <Link key="new" href="/bookings/new" aria-label="New booking" className="glass-press relative m-auto grid size-13 place-items-center rounded-full bg-[#4f46e5] text-white"><Plus className="size-6" /></Link>
+          ? <Link key="new" onClick={go('/bookings/new')} href="/bookings/new" aria-label="New booking" className="glass-press relative m-auto grid size-13 place-items-center rounded-full bg-[#4f46e5] text-white"><Plus className="size-6" /></Link>
           : slot === 'more'
             ? <button key="more" type="button" onClick={() => setMoreOpen(true)} className="glass-press relative flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-muted-foreground">{more}</button>
-            : <Link key={slot.href} href={slot.href} aria-current={slots[activeSlot] === slot ? 'page' : undefined}
+            : <Link key={slot.href} onClick={go(slot.href)} href={slot.href} aria-current={slots[activeSlot] === slot ? 'page' : undefined}
                 className={`glass-press relative flex h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium ${slots[activeSlot] === slot ? 'text-[#1d55da] dark:text-[#8fb0ff]' : 'text-muted-foreground'}`}>
                 <slot.icon className="size-[1.35rem]" />{label(slot)}
               </Link>)}
@@ -59,13 +71,13 @@ export function GlassNav({ staff, branches }: Props) {
       <Link href="/settings/account" aria-label="Your profile" className="glass-press mb-2 grid size-12 shrink-0 place-items-center rounded-full bg-[#f1e4d6] text-base font-semibold text-[#7a3a1a]">{initials}</Link>
       {rail.map(item => {
         const active = !onNew && isActivePath(pathname, item.href)
-        return <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined}
+        return <Link key={item.href} onClick={go(item.href)} href={item.href} aria-current={active ? 'page' : undefined}
           className={`glass-press flex h-15 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-[1.3rem] text-[0.6875rem] font-medium ${active ? 'bg-[#4f46e5] text-white' : 'text-muted-foreground'}`}>
           <item.icon className="size-[1.35rem]" />{label(item)}
         </Link>
       })}
       <button type="button" onClick={() => setMoreOpen(true)} className="glass-press relative flex h-15 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-[1.3rem] text-[0.6875rem] font-medium text-muted-foreground">{more}</button>
-      {canBook && <Link href="/bookings/new" aria-label="New booking" className="glass-press mt-auto grid size-14 shrink-0 place-items-center rounded-full bg-[#4f46e5] text-white"><Plus className="size-6" /></Link>}
+      {canBook && <Link onClick={go('/bookings/new')} href="/bookings/new" aria-label="New booking" className="glass-press mt-auto grid size-14 shrink-0 place-items-center rounded-full bg-[#4f46e5] text-white"><Plus className="size-6" /></Link>}
     </nav>
 
     <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
@@ -74,7 +86,7 @@ export function GlassNav({ staff, branches }: Props) {
         <div className="space-y-4 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <BranchSwitcher branches={branches} currentBranchId={staff.branch_id || ''} />
           <div className="grid grid-cols-3 gap-2 pad:grid-cols-4">
-            {all.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} className="glass-tile glass-press relative flex min-h-20 flex-col items-center justify-center gap-1.5 p-2 text-center text-xs font-medium">
+            {all.map(item => <Link key={item.href} href={item.href} onClick={() => { setMoreOpen(false); go(item.href)() }} className="glass-tile glass-press relative flex min-h-20 flex-col items-center justify-center gap-1.5 p-2 text-center text-xs font-medium">
               <item.icon className="size-5 text-[#2463f5] dark:text-[#8fb0ff]" />{label(item)}
               {item.href === '/notifications' && unread > 0 && <span className="absolute right-2 top-2 rounded-full bg-red-600 px-1.5 text-[0.6875rem] text-white">{unread}</span>}
             </Link>)}

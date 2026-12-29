@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { BranchSwitcher } from './BranchSwitcher'
@@ -187,7 +188,7 @@ interface Props {
 
 export function SidebarWrapper({ staff, branches }: Props) {
   const pathname = usePathname()
-  const { sidebarCollapsed, toggleSidebar, unreadNotifications } = useAppStore()
+  const { sidebarCollapsed, toggleSidebar, mobileMenuOpen, setMobileMenuOpen, unreadNotifications } = useAppStore()
   const role = staff.role
 
   const initials = staff.name
@@ -205,6 +206,43 @@ export function SidebarWrapper({ staff, branches }: Props) {
     <>
       <GlassNav staff={staff} branches={branches} />
 
+      {/* Mobile menu button */}
+      <Button
+        variant="ghost"
+        size="sm"
+          className="fixed left-3 top-3 z-50 rounded-full bg-white shadow-sm lg:hidden glass:hidden!"
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+      >
+        {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      </Button>
+
+      {/* Mobile overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden glass:hidden!"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Mobile sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-60 transform bg-[#f7f8fd] transition-transform duration-300 dark:bg-slate-900 lg:hidden glass:hidden! ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <NavContent 
+          sidebarCollapsed={false} 
+          pathname={pathname} 
+          onNavigate={() => setMobileMenuOpen(false)}
+          staff={staff}
+          branches={branches}
+          role={role}
+          roleLabels={roleLabels}
+          unreadNotifications={unreadNotifications}
+          initials={initials}
+        />
+      </aside>
+
       {/* Desktop sidebar */}
       <aside
         className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col rounded-[1.75rem] bg-[#f7f8fd] shadow-sm ring-1 ring-white/80 transition-all duration-300 dark:bg-slate-900 dark:ring-slate-800 lg:flex glass:hidden! ${
@@ -214,6 +252,7 @@ export function SidebarWrapper({ staff, branches }: Props) {
         <NavContent 
           sidebarCollapsed={sidebarCollapsed} 
           pathname={pathname} 
+          onNavigate={() => setMobileMenuOpen(false)}
           staff={staff}
           branches={branches}
           role={role}

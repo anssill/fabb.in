@@ -32,13 +32,13 @@ export function BookingBar({ booking, canPay }: BookingActionsProps & { canPay: 
   }
   const step = ['hold', 'confirmed'].includes(booking.status) ? ['Process pickup', 'pickup'] : ['picked_up', 'partially_returned'].includes(booking.status) ? ['Process return', 'return'] : null
 
-  return <div className="glass-bar glass-float hidden items-center justify-between gap-2 p-3 pl-5 glass:flex">
+  return <div className="glass-bar glass-float hidden items-center justify-between gap-2 p-3 pl-5 max-sm:pl-4 glass:flex">
     <div className="min-w-0"><p className="text-sm text-muted-foreground">{settle ? 'Deposit held' : 'Balance'}</p><p className="truncate text-xl font-semibold tracking-tight">₹{(settle ? deposit : booking.balance_due).toLocaleString('en-IN')}</p></div>
     <div className="booking-bar flex shrink-0 items-center gap-2">
-      {canPay && !finished && !settle && <AddPaymentDialog bookingId={booking.id} balanceDue={booking.balance_due} depositAmount={booking.deposit_amount} />}
+      {canPay && !finished && !settle && <AddPaymentDialog short bookingId={booking.id} balanceDue={booking.balance_due} depositAmount={booking.deposit_amount} />}
       {settle ? <SettleDepositDialog bookingId={booking.id} held={deposit} />
-        : step ? <Button asChild className="px-6 text-base font-semibold"><Link href={`/bookings/${booking.id}/${step[1]}`}>{step[0]}</Link></Button>
-        : booking.status === 'returned' ? <Button disabled={closing} onClick={close} className="px-6 text-base font-semibold">{closing ? 'Closing…' : 'Close booking'}</Button> : null}
+        : step ? <Button asChild className="px-5 text-base font-semibold"><Link href={`/bookings/${booking.id}/${step[1]}`}>{step[0]}</Link></Button>
+        : booking.status === 'returned' ? <Button disabled={closing} onClick={close} className="px-5 text-base font-semibold">{closing ? 'Closing…' : 'Close booking'}</Button> : null}
     </div>
   </div>
 }

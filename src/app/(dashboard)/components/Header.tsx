@@ -40,16 +40,18 @@ export function Header({ staff }: Props) {
 
   const pathname = usePathname()
   const pathSegments = pathname.split('/').filter(Boolean)
+  // Phones and iPads name the section instead of showing an id, "new" or "edit".
+  const glassTitle = pathSegments.findLast(part => !/^[0-9a-f-]{36}$/i.test(part) && !['new', 'edit'].includes(part))?.replace(/-/g, ' ') || 'Dashboard'
 
   return (
     <header className="app-header fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between border-b border-white/70 bg-[#e9ebf5]/85 px-4 backdrop-blur-xl transition-all duration-300 lg:left-[17.5rem] lg:px-7 dark:border-slate-800 dark:bg-slate-950/80">
-      <div className="app-title flex min-w-0 flex-1 items-center gap-3">
+      <div className="app-title ml-10 flex min-w-0 flex-1 items-center gap-3 lg:ml-0 glass:ml-0!">
         <Link href="/bookings?search=1" aria-label="Search bookings" className="hidden h-10 w-10 place-items-center rounded-full bg-white text-slate-600 shadow-sm sm:grid glass:hidden!">
           <Search className="h-4 w-4" />
         </Link>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold capitalize text-slate-950 dark:text-white">
-            {pathSegments[0] === 'bookings' && pathSegments.length === 2 && pathSegments[1] !== 'new' ? 'Booking details' : pathSegments.at(-1)?.replace(/-/g, ' ') || 'Dashboard'}
+            <span className="glass:hidden">{pathSegments[0] === 'bookings' && pathSegments.length === 2 && pathSegments[1] !== 'new' ? 'Booking details' : pathSegments.at(-1)?.replace(/-/g, ' ') || 'Dashboard'}</span><span className="hidden glass:inline">{glassTitle}</span>
           </p>
           <p className="hidden text-xs text-slate-500 sm:block">Fabb booking</p>
         </div>

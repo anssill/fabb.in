@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { GLASS_QUERY } from '@/lib/use-media'
 import { useAppStore } from '@/lib/store'
 import { createNewBookingFlow } from './booking-actions'
 import { useBookingDraft, type DraftState } from './useBookingDraft'
@@ -172,11 +173,12 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
     }
   }, [currentStep, customer, items, dates, pricing, payment, customBookingNumber, sizesError])
 
-  const handleNext = () => {
-    setCurrentStep((s) => Math.min(s + 1, STEPS.length - 1))
+  const goTo = (step: number) => {
+    setCurrentStep(step)
+    if (window.matchMedia(GLASS_QUERY).matches) window.scrollTo({ top: 0 })
   }
-
-  const handleBack = () => setCurrentStep((s) => Math.max(s - 1, 0))
+  const handleNext = () => goTo(Math.min(currentStep + 1, STEPS.length - 1))
+  const handleBack = () => goTo(Math.max(currentStep - 1, 0))
 
   const handleSubmit = async () => {
     const numberError = bookingNumberError(customBookingNumber)
@@ -227,9 +229,14 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
   const progress = ((currentStep + 1) / STEPS.length) * 100
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-6 glass:space-y-4 pad:max-w-none">
+      <div className="glass-hero relative -mx-4 -mt-[calc(4.5rem+env(safe-area-inset-top))] hidden min-h-52 flex-col justify-end gap-3 overflow-hidden rounded-b-[2.25rem] bg-[#1a0f0c] bg-[url('/images/glass/drape.jpg')] bg-cover bg-[20%_70%] px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-white glass:flex pad:mx-0 pad:rounded-[2.25rem]">
+        <button type="button" aria-label="Close new booking" onClick={() => router.push('/bookings')} className="glass-press mb-auto grid size-11 place-items-center rounded-full border border-white/25 bg-black/40 backdrop-blur-md"><X className="size-5" /></button>
+        <div className="flex items-end justify-between gap-3"><h1 className="text-[2.125rem] font-bold leading-tight tracking-tight">{STEPS[currentStep].label}</h1><p className="pb-1.5 text-[0.9375rem]">Step {currentStep + 1} of {STEPS.length}</p></div>
+        <div role="progressbar" aria-label="Booking progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={currentStep + 1} className="flex gap-1.5">{STEPS.map((step, index) => <span key={step.label} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${index <= currentStep ? 'bg-[#fff]' : 'bg-[#fff]/25'}`} />)}</div>
+      </div>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between glass:hidden!">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={() => router.push('/bookings')}>
             <ChevronLeft className="w-4 h-4 mr-1" />
@@ -243,12 +250,12 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
       </div>
 
       {/* Progress bar */}
-      <div className="w-full bg-muted rounded-full h-1.5">
+      <div className="w-full bg-muted rounded-full h-1.5 glass:hidden!">
         <div className="bg-primary h-1.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
       </div>
 
       {/* Step indicators */}
-      <div className="flex justify-between">
+      <div className="flex justify-between glass:hidden!">
         {STEPS.map((step, i) => {
           const Icon = step.icon
           const isActive = i === currentStep
@@ -289,11 +296,12 @@ function NewBookingForm({ onCreateAnother }: { onCreateAnother: () => void }) {
 
       {/* Navigation */}
       {currentStep < 5 && (
-        <div className="flex justify-between">
+        <div className="glass-bar glass-float-bar flex items-center justify-between gap-2 glass:p-3">
           <Button variant="ghost" onClick={handleBack} disabled={currentStep === 0 || uploadingCondition}>
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back
           </Button>
+          {items.length > 0 && <div className={`ml-auto mr-2 hidden min-w-0 text-right glass:block ${currentStep === 4 ? 'max-sm:hidden!' : ''}`}><p className="text-xs text-muted-foreground">Total</p><p className="truncate text-lg font-semibold leading-tight">₹{pricing.total_amount.toLocaleString('en-IN')}</p></div>}
           {currentStep < 4 ? (
             <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" onClick={handleNext} disabled={!canProceed() || uploadingCondition}>
               Next

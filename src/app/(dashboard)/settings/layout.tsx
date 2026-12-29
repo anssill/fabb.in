@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Building2, MapPin, Users, Settings, Receipt, MessageSquare, Package, Monitor, User, ShieldCheck } from 'lucide-react'
@@ -29,12 +30,19 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     staff && canAccessRoute(staff.role, staff.permissions, section.href)
   )
 
+  // The settings menu is one swipeable row on phones: keep the open page's button in view.
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const row = nav.current, link = row?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (row && link && row.scrollWidth > row.clientWidth) row.scrollTo({ left: link.offsetLeft - row.clientWidth / 2 + link.clientWidth / 2 })
+  }, [pathname, visibleSections.length])
+
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-5 md:flex-row">
       {/* Settings Sidebar */}
-      <aside className="w-full shrink-0 rounded-[1.65rem] bg-white p-3 shadow-sm md:w-72">
-        <h1 className="mb-4 px-3 pt-2 text-[1.65rem] font-semibold tracking-normal text-slate-950">Settings</h1>
-        <nav className="flex flex-col gap-1">
+      <aside className="w-full shrink-0 rounded-[1.65rem] bg-white p-3 shadow-sm md:w-72 max-md:glass:rounded-full max-md:glass:p-1.5">
+        <h1 className="page-title mb-4 px-3 pt-2 text-[1.65rem] font-semibold tracking-normal text-slate-950">Settings</h1>
+        <nav ref={nav} aria-label="Settings" className="relative flex flex-col gap-1 max-md:glass:flex-row glass-scroll max-md:glass:overflow-x-auto">
           {visibleSections.map((section) => {
             const Icon = section.icon
             const isActive = pathname === section.href || (pathname === '/settings' && section.href === '/settings/company')
@@ -43,8 +51,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <Link
                 key={section.href}
                 href={section.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors',
+                  'flex shrink-0 items-center gap-3 rounded-2xl px-3 py-2.5 glass:min-h-11 max-md:glass:whitespace-nowrap max-md:glass:rounded-full max-md:glass:px-4 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-[#4f46e5] text-white shadow-sm'
                     : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'

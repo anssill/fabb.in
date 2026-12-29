@@ -35,7 +35,7 @@ type AvailabilityRow = { variant_id: string; physical_stock: number; peak_booked
 
 function ItemPhoto({ src, name }: { src?: string | null; name: string }) {
   const [failed, setFailed] = useState(false)
-  return <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/30">
+  return <div className="flex h-12 w-12 glass:h-16 glass:w-16 glass:rounded-2xl shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/30">
     {src && !failed
       ? <Image unoptimized src={src} alt={`${name} photo`} width={48} height={48} className="h-full w-full object-contain" onError={() => setFailed(true)} />
       : <Package aria-hidden="true" className="h-5 w-5 text-muted-foreground" />}
@@ -138,7 +138,7 @@ export function ItemsStep({ items, setItems, dates, setDates, branchId, reserved
     <CardContent className="space-y-5">
       <section className="space-y-3 rounded-lg border p-3" aria-label="Availability dates">
         <h3 className="font-semibold">Check item availability by date</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:glass:grid-cols-1">
           <div><Label htmlFor="availability-from">Pickup date</Label><Input id="availability-from" type="date" disabled={!!branchId} value={dates.pickup_date} onChange={event => setDates({ ...dates, pickup_date: event.target.value })} /></div>
           <div><Label htmlFor="availability-to">Return date</Label><Input id="availability-to" type="date" disabled={!!branchId} min={dates.pickup_date} value={dates.return_date} onChange={event => setDates({ ...dates, return_date: event.target.value })} /></div>
         </div>
@@ -155,8 +155,8 @@ export function ItemsStep({ items, setItems, dates, setDates, branchId, reserved
         {searchError ? <div role="alert" className="text-sm text-destructive">{searchError} <Button type="button" variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div>
           : searching ? <p role="status" className="text-sm text-muted-foreground">Loading products…</p>
           : !results.length ? <p className="rounded-lg border p-4 text-sm text-muted-foreground">No matching products with active sizes. Try another name or code.</p>
-          : <div className="max-h-72 space-y-3 overflow-y-auto rounded-xl border p-3">
-            {results.map(product => <div key={product.id} className="space-y-2 rounded-lg border bg-background p-3">
+          : <div className="max-h-72 space-y-3 overflow-y-auto rounded-xl border p-3 glass:max-h-none! glass:border-0 glass:p-0 pad:grid pad:grid-cols-2 pad:gap-3 pad:space-y-0">
+            {results.map(product => <div key={product.id} className={`space-y-2 rounded-lg border bg-background p-3 glass:rounded-[1.35rem] glass:p-3.5 ${expandedProduct === product.id ? 'pad:col-span-2' : ''}`}>
               <div className="flex items-center gap-3">
                 <ItemPhoto key={product.cover_image_url || product.id} src={product.cover_image_url} name={product.name} />
                 <div className="min-w-0"><p className="break-words font-medium">{product.name}</p><p className="text-xs text-muted-foreground">{product.sku}</p></div>
@@ -170,12 +170,12 @@ export function ItemsStep({ items, setItems, dates, setDates, branchId, reserved
                   </table><p className="my-2 text-xs text-muted-foreground">Available is the minimum over the period. Out-now and peak-booked counts may overlap.{branchId ? ' Available includes the quantity already reserved by this booking.' : ''}</p>
                 </>}
               </div>}
-              <div className="flex flex-wrap gap-2">{product.item_variants.map(variant => {
+              <div className="flex flex-wrap gap-2 glass:grid glass:grid-cols-3">{product.item_variants.map(variant => {
                 const selected = items.some(item => item.variant_id === variant.id)
                 const capacity = available[variant.id]
-                return <Button key={variant.id} type="button" variant={selected ? 'secondary' : 'outline'} size="sm" disabled={selected} onClick={() => addItem(product, variant)} aria-label={`Add ${product.name} size ${variant.size}`}>
-                  {selected ? 'Added' : '+'} {variant.size}
-                  {!selected && validPeriod && !availabilityError && !checking && checkedPeriod === period && capacity !== undefined && <span className="text-xs"> · {capacity} available</span>}
+                return <Button key={variant.id} type="button" variant={selected ? 'secondary' : 'outline'} size="sm" disabled={selected} onClick={() => addItem(product, variant)} className={`size-tile ${selected ? 'glass-on' : ''}`} aria-label={`Add ${product.name} size ${variant.size}`}>
+                  <span className="glass:hidden">{selected ? 'Added' : '+'}</span> <span className="glass:text-xl glass:font-semibold">{variant.size}</span>{selected && <span className="hidden text-xs glass:inline">Added</span>}
+                  {!selected && validPeriod && !availabilityError && !checking && checkedPeriod === period && capacity !== undefined && <span className="text-xs"><span className="glass:hidden"> · </span>{capacity} <span className="glass:hidden">available</span><span className="hidden glass:inline">left</span></span>}
                 </Button>
               })}</div>
             </div>)}
@@ -189,13 +189,13 @@ export function ItemsStep({ items, setItems, dates, setDates, branchId, reserved
           ref={setSelectedListRef}
           aria-label="Selected items scroll area"
           tabIndex={0}
-          className="h-[55dvh] min-h-64 max-h-[36rem] min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-xl border-2 border-border bg-muted/10 p-3 pr-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--foreground)/.35)_transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="glass:h-auto! glass:min-h-0! glass:max-h-none! glass:border-0! glass:bg-transparent! glass:p-0! h-[55dvh] min-h-64 max-h-[36rem] min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-xl border-2 border-border bg-muted/10 p-3 pr-2 [scrollbar-width:thin] [scrollbar-color:hsl(var(--foreground)/.35)_transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {!items.length && <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No products selected. Add one or more products above.</p>}
           {items.map(item => <SelectedBookingItem key={item.variant_id} item={item} onChange={(updated) => setItems(items.map(line => line.variant_id === item.variant_id ? updated : line))} onRemove={() => setItems(items.filter(line => line.variant_id !== item.variant_id))} />)}
         </div>
-        <div className="flex w-10 shrink-0 flex-col justify-center gap-2" aria-label="Scroll selected items">
+        <div className="flex w-10 shrink-0 flex-col justify-center gap-2 glass:hidden!" aria-label="Scroll selected items">
           <Button type="button" variant="outline" size="icon" aria-label="Scroll selected items up" onClick={() => selectedListRef?.scrollBy({ top: -260, behavior: 'smooth' })}><ChevronUp className="h-5 w-5" /></Button>
           <Button type="button" variant="outline" size="icon" aria-label="Scroll selected items down" onClick={() => selectedListRef?.scrollBy({ top: 260, behavior: 'smooth' })}><ChevronDown className="h-5 w-5" /></Button>
         </div>
