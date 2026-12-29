@@ -156,7 +156,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="min-w-0 space-y-6 glass:space-y-4">
-      <GlassBookingHero name={customer?.name || 'Customer'} phone={customer?.phone || ''} bookingNumber={booking.booking_number} status={statusConfig.label} overdue={isOverdue} pickupDate={booking.pickup_date} returnDate={booking.return_date} rentalDays={rentalDays}>
+      <GlassBookingHero name={customer?.name || 'Customer'} phone={customer?.phone || ''} bookingNumber={booking.booking_number} status={statusConfig.label} overdue={isOverdue} pickupDate={booking.pickup_date} returnDate={booking.return_date} rentalDays={rentalDays} image={bookingEditorProps.items.find(row => row.cover_image_url)?.cover_image_url}>
         <DownloadInvoiceButton booking={booking} />
       </GlassBookingHero>
       {booking.status === 'cancelled' && booking.cancellation_reason && <p className="hidden text-sm text-red-700 glass:block">Cancelled: {booking.cancellation_reason}</p>}
