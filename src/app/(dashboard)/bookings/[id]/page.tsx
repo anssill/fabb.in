@@ -24,6 +24,7 @@ import { BookingActions } from './components/BookingActions'
 import { DownloadInvoiceButton } from './components/DownloadInvoiceButton'
 import { BookingSmsButton } from './components/BookingSmsButton'
 import { calculateBillableRentalDays } from '@/lib/booking-utils'
+import { isRentalOverdue } from '@/lib/business-date'
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   draft:     { color: 'bg-slate-100 text-slate-700',   label: 'Draft' },
@@ -101,7 +102,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   ].filter((phone): phone is string => !!phone))]
   const statusConfig = STATUS_CONFIG[booking.status] || STATUS_CONFIG.draft
 
-  const isOverdue = ['picked_up', 'partially_returned'].includes(booking.status) && new Date(booking.return_date) < new Date()
+  const isOverdue = isRentalOverdue(booking.status, booking.return_date)
   const rentalDays = (booking as any).rental_days ?? calculateBillableRentalDays(booking.pickup_date, booking.return_date)
 
   const payments = ((booking.booking_payments || []) as any[]).filter((p: any) => !p.is_voided)
@@ -152,6 +153,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             <p className="text-sm text-slate-500">
               Created {new Date(booking.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} by {(createdBy as any)?.name || 'Staff'}
             </p>
+            {booking.status === 'cancelled' && booking.cancellation_reason && <p className="text-sm text-red-700">Cancelled: {booking.cancellation_reason}</p>}
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -179,6 +181,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               item_name: bi.item_name || (Array.isArray(bi.item) ? bi.item[0]?.name : bi.item?.name) || '',
               size: bi.size || '',
               quantity: bi.quantity || 1,
+              picked_up_quantity: bi.picked_up_quantity || 0,
+              returned_quantity: bi.returned_quantity || 0,
             })),
           }} />
         </div>

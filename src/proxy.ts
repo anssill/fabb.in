@@ -3,7 +3,7 @@ import { updateSession } from '@/lib/supabase/middleware'
 import { canAccessRoute, ROUTE_PERMISSION_MAP } from '@/lib/permissions'
 
 export async function proxy(request: NextRequest) {
-  const { supabase, user, supabaseResponse } = await updateSession(request)
+  const { supabase, user, supabaseResponse, unavailable } = await updateSession(request)
   const pathname = request.nextUrl.pathname
   const redirectWithSession = (path: string) => {
     const response = NextResponse.redirect(new URL(path, request.url))
@@ -15,6 +15,13 @@ export async function proxy(request: NextRequest) {
   const isSetupPage = pathname === '/setup'
   const protectedPrefixes = ['/admin', '/attendance', '/notifications', ...Object.keys(ROUTE_PERMISSION_MAP)]
   const isProtectedPage = protectedPrefixes.some(route => pathname === route || pathname.startsWith(route + '/'))
+
+  if (unavailable && (isProtectedPage || isSetupPage)) {
+    return new NextResponse('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connection problem</title><body style="font-family:system-ui;text-align:center;padding:20vh 24px"><h1 style="font-size:20px">Cannot reach the server</h1><p>You are still signed in. Check the internet connection and try again.</p><p><a href="">Try again</a></p>', {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '10' },
+    })
+  }
 
   if (!user && (isProtectedPage || isSetupPage)) return redirectWithSession('/login')
 

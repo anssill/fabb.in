@@ -4,8 +4,11 @@ export interface PaymentRow { type: string; method: string; amount: number | str
 
 const isDeposit = (type: string) => type === 'deposit' || type === 'deposit_refund'
 /** Amounts are stored as positive numbers; the type decides the direction. */
-const signedAmount = (row: PaymentRow) => (row.type === 'refund' || row.type === 'deposit_refund' ? -1 : 1) * Number(row.amount)
-const sum = (rows: PaymentRow[]) => Math.round(rows.reduce((total, row) => total + signedAmount(row), 0) * 100) / 100
+const signedAmount = (row: Pick<PaymentRow, 'type' | 'amount'>) => (row.type === 'refund' || row.type === 'deposit_refund' ? -1 : 1) * Number(row.amount)
+const sum = (rows: Pick<PaymentRow, 'type' | 'amount'>[]) => Math.round(rows.reduce((total, row) => total + signedAmount(row), 0) * 100) / 100
+
+/** Rental money received less refunds. Refundable deposits are not income. */
+export const netRentalIncome = (rows: Pick<PaymentRow, 'type' | 'amount'>[]) => sum(rows.filter(row => !isDeposit(row.type)))
 
 export function paymentTotals(payments: PaymentRow[], today = businessDate()) {
   const valid = payments.filter(row => !row.is_voided)

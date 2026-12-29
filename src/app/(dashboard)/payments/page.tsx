@@ -13,6 +13,9 @@ import { Separator } from '@/components/ui/separator'
 import { Search, CreditCard, ClipboardList, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/lib/store'
+import { fetchAllRows } from '@/lib/fetch-all'
+import { businessDate } from '@/lib/business-date'
+import { cashExpected, paymentTotals } from '@/lib/payment-totals'
 
 const METHOD_ICONS: Record<string, string> = {
   cash: '💵',
@@ -48,16 +51,21 @@ export default function PaymentsPage() {
   const [typeFilter, setTypeFilter] = useState('all')
   const [methodFilter, setMethodFilter] = useState('all')
   const [role, setRole] = useState('')
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   // Reconciliation sheet state
   const [reconcileOpen, setReconcileOpen] = useState(false)
-  const [reconcileDate, setReconcileDate] = useState(new Date().toISOString().split('T')[0])
+  const [reconcileDate, setReconcileDate] = useState(() => businessDate())
   const [cashCounted, setCashCounted] = useState('')
   const [reconcileNotes, setReconcileNotes] = useState('')
   const [reconcileSaving, setReconcileSaving] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
     async function fetchPayments() {
+      setLoading(true)
+      setLoadError(false)
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
@@ -67,10 +75,12 @@ export default function PaymentsPage() {
         .select('business_id, branch_id, role')
         .eq('id', user.id)
         .single()
-      if (!staff) return
+      if (cancelled) return
+      if (!staff) { setLoadError(true); setLoading(false); return }
       setRole(staff.role)
 
-      const { data } = await supabase
+      try {
+        const data = await fetchAllRows(() => supabase
         .from('booking_payments')
         .select(`
           id, type, amount, method, notes, created_at, is_voided, collected_by,
@@ -80,37 +90,25 @@ export default function PaymentsPage() {
         .eq('business_id', staff.business_id)
         .eq('branch_id', activeBranch?.id || staff.branch_id)
         .order('created_at', { ascending: false })
-        .limit(200)
-
-      setPayments(data || [])
-      setLoading(false)
+        .order('id'))
+        if (!cancelled) setPayments(data)
+      } catch {
+        // Partial totals would look correct, so show nothing instead.
+        if (!cancelled) { setPayments([]); setLoadError(true) }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    fetchPayments()
-  }, [activeBranch?.id])
+    void fetchPayments()
+    return () => { cancelled = true }
+  }, [activeBranch?.id, retry])
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = businessDate()
+  const ready = !loading && !loadError
+  const totals = useMemo(() => paymentTotals(payments, today), [payments, today])
+  const money = (value: number) => ready ? `₹${value.toLocaleString('en-IN')}` : '—'
 
-  const todayTotal = useMemo(() =>
-    payments.filter(p => !p.is_voided && p.created_at?.startsWith(today))
-      .reduce((sum, p) => sum + Number(p.amount), 0), [payments, today])
-
-  const monthTotal = useMemo(() => {
-    const month = today.slice(0, 7)
-    return payments.filter(p => !p.is_voided && p.created_at?.startsWith(month))
-      .reduce((sum, p) => sum + Number(p.amount), 0)
-  }, [payments, today])
-
-  const depositsHeld = useMemo(() =>
-    payments.filter(p => !p.is_voided && p.type === 'deposit')
-      .reduce((sum, p) => sum + Number(p.amount), 0), [payments])
-
-  const depositsReturned = useMemo(() =>
-    payments.filter(p => !p.is_voided && p.type === 'deposit_refund')
-      .reduce((sum, p) => sum + Number(p.amount), 0), [payments])
-
-  const cashToday = useMemo(() =>
-    payments.filter(p => !p.is_voided && p.method === 'cash' && p.created_at?.startsWith(reconcileDate))
-      .reduce((sum, p) => sum + Number(p.amount), 0), [payments, reconcileDate])
+  const cashToday = useMemo(() => cashExpected(payments, reconcileDate), [payments, reconcileDate])
 
   const filtered = useMemo(() => {
     return payments.filter((p) => {
@@ -135,17 +133,18 @@ export default function PaymentsPage() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) throw new Error('Not signed in')
 
       const { data: staff } = await supabase.from('staff').select('business_id, branch_id').eq('id', user.id).single()
-      if (!staff) return
+      if (!staff) throw new Error('Staff record not found')
 
-      const counted = parseFloat(cashCounted) || 0
+      const counted = parseFloat(cashCounted)
+      if (!Number.isFinite(counted) || counted < 0) { toast.error('Enter a valid counted amount'); return }
       const difference = counted - cashToday
 
-      await supabase.from('audit_log').insert({
+      const { error } = await supabase.from('audit_log').insert({
         business_id: staff.business_id,
-        branch_id: staff.branch_id,
+        branch_id: activeBranch?.id || staff.branch_id,
         staff_id: user.id,
         action: 'cash_reconciliation',
         table_name: 'cash_sessions',
@@ -158,6 +157,7 @@ export default function PaymentsPage() {
         },
       })
 
+      if (error) throw error
       toast.success('Reconciliation saved')
       setReconcileOpen(false)
       setCashCounted('')
@@ -176,7 +176,7 @@ export default function PaymentsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Payments</h1>
-          <p className="text-sm text-slate-500">{payments.length} transactions recorded</p>
+          <p className="text-sm text-slate-500">{ready ? `${payments.length} transactions recorded` : loadError ? 'Payments could not be loaded' : 'Loading payments'}</p>
         </div>
         {isManager && (
           <Button variant="outline" className="h-10 px-4" onClick={() => setReconcileOpen(true)}>
@@ -192,25 +192,25 @@ export default function PaymentsPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-xs text-slate-500 font-medium uppercase">Revenue Today</p>
-              <p className="text-2xl font-semibold text-slate-900 mt-1">₹{todayTotal.toLocaleString('en-IN')}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-1">{money(totals.today)}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-xs text-slate-500 font-medium uppercase">Revenue This Month</p>
-              <p className="text-2xl font-semibold text-slate-900 mt-1">₹{monthTotal.toLocaleString('en-IN')}</p>
+              <p className="text-2xl font-semibold text-slate-900 mt-1">{money(totals.month)}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-xs text-slate-500 font-medium uppercase">Deposits Held</p>
-              <p className="text-2xl font-semibold text-amber-600 mt-1">₹{(depositsHeld - depositsReturned).toLocaleString('en-IN')}</p>
+              <p className="text-2xl font-semibold text-amber-600 mt-1">{money(totals.depositsHeld)}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
               <p className="text-xs text-slate-500 font-medium uppercase">Total Collected</p>
-              <p className="text-2xl font-semibold text-emerald-600 mt-1">₹{payments.filter(p => !p.is_voided).reduce((s, p) => s + Number(p.amount), 0).toLocaleString('en-IN')}</p>
+              <p className="text-2xl font-semibold text-emerald-600 mt-1">{money(totals.collected)}</p>
             </CardContent>
           </Card>
         </div>
@@ -264,6 +264,8 @@ export default function PaymentsPage() {
         <CardContent className="p-0">
           {loading ? (
             <div className="text-center py-16 text-slate-400 text-sm">Loading payments...</div>
+          ) : loadError ? (
+            <div role="alert" className="space-y-3 py-16 text-center text-sm text-red-600"><p>Could not load payments.</p><Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></div>
           ) : filtered.length > 0 ? (
             <div className="divide-y divide-slate-100">
               {filtered.map((payment) => {
@@ -299,7 +301,7 @@ export default function PaymentsPage() {
                       </p>
                       <p className="text-xs text-slate-400">
                         {new Date(payment.created_at).toLocaleDateString('en-IN', {
-                          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata'
                         })}
                       </p>
                     </div>
@@ -345,7 +347,7 @@ export default function PaymentsPage() {
             <div className="space-y-3">
               <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
                 <span className="text-sm text-slate-600">Cash Expected</span>
-                <span className="text-sm font-semibold text-slate-900">₹{cashToday.toLocaleString('en-IN')}</span>
+                <span className="text-sm font-semibold text-slate-900">{money(cashToday)}</span>
               </div>
 
               <div className="space-y-1.5">
@@ -359,7 +361,7 @@ export default function PaymentsPage() {
                 />
               </div>
 
-              {cashCounted !== '' && (
+              {ready && cashCounted !== '' && (
                 <div className={`flex justify-between items-center p-3 rounded-lg ${(parseFloat(cashCounted) - cashToday) >= 0 ? 'bg-emerald-50' : 'bg-red-50'}`}>
                   <span className="text-sm font-medium">Difference</span>
                   <span className={`text-sm font-bold ${(parseFloat(cashCounted) - cashToday) >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
@@ -385,7 +387,7 @@ export default function PaymentsPage() {
             <Button
               className="w-full"
               onClick={handleSaveReconciliation}
-              disabled={reconcileSaving || !cashCounted}
+              disabled={reconcileSaving || !cashCounted || !ready}
             >
               {reconcileSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Save Reconciliation
