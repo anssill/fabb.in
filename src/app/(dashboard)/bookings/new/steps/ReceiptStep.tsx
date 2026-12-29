@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
+import { PrintStickersButton } from '@/components/size-sheet/PrintStickersButton'
+import type { Person } from '@/lib/size-sheet'
 import type { BookingCustomer, BookingItem, BookingDates, BookingPricing, BookingPayment } from '../page'
 import { useAppStore } from '@/lib/store'
 import { calculateItemPricing } from '@/lib/booking-pricing'
@@ -21,9 +23,11 @@ interface Props {
   dates: BookingDates
   pricing: BookingPricing
   payment: BookingPayment
+  persons: Person[]
 }
 
-export function ReceiptStep({ onCreateAnother, bookingNumber, bookingId, customer, items, dates, pricing, payment }: Props) {
+export function ReceiptStep({ onCreateAnother, bookingNumber, bookingId, customer, items, dates, pricing, payment, persons }: Props) {
+  const branches = useAppStore(state => state.branches)
   const business = useAppStore(state => state.business)
   const balanceDue = Math.max(0, pricing.total_amount - payment.advance_amount)
 
@@ -125,6 +129,7 @@ export function ReceiptStep({ onCreateAnother, bookingNumber, bookingId, custome
         {/* Actions */}
         <div className="flex flex-col gap-2">
           {bookingId && <InvoiceActions bookingId={bookingId}/>}
+          {bookingNumber && <PrintStickersButton className="w-full" persons={persons} booking={{ bookingNumber, pickupDate: dates.pickup_date, branchNames: Object.fromEntries(branches.map(branch => [branch.id, branch.name])) }} />}
           {bookingId && (
             <Button className="w-full" asChild>
               <Link href={`/bookings/${bookingId}`}>
