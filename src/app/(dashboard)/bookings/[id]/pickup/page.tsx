@@ -213,7 +213,7 @@ export default function PickupPage() {
   const customer = booking.customer
 
   return (
-    <div className="space-y-6 max-w-2xl glass:mx-auto glass:space-y-4">
+    <div className="space-y-6 max-w-2xl">
       {/* Header */}
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="sm" asChild>
@@ -226,7 +226,7 @@ export default function PickupPage() {
       </div>
 
       {/* Step indicator */}
-      <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4 glass:rounded-[1.65rem]">
+      <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4">
         {Array.from({ length: totalSteps }).map((_, idx) => {
           const stepNum = idx + 1
           const isDone = step > stepNum

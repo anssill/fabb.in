@@ -48,13 +48,12 @@ export const metadata: Metadata = {
   },
 }
 
+// Staff use this like an app: no pinch or double-tap zoom, and no jump when a field is focused.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // Staff use this like an app: no pinch or double-tap zoom, and no jump when a field is focused.
   maximumScale: 1,
   userScalable: false,
-  viewportFit: 'cover',
 }
 
 export default function RootLayout({

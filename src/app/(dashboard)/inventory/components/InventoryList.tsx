@@ -125,9 +125,9 @@ export function InventoryList({ initialItems, businessId, branchId }: Props) {
             return (
               <Link key={item.id} href={`/inventory/${item.id}`}>
                 <Card className="group h-full overflow-hidden border-0 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="relative aspect-[4/3] glass:aspect-[16/9] overflow-hidden bg-muted">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                     {item.cover_image_url ? <Image unoptimized src={item.cover_image_url} alt={item.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition group-hover:scale-105" /> : <div className="grid h-full place-items-center"><Package className="h-12 w-12 text-muted-foreground/30" /></div>}
-                    <Badge className="absolute right-3 top-3 bg-background/90 text-foreground glass:border-white/25 glass:bg-black/50! glass:text-white">{totals.available} available</Badge>
+                    <Badge className="absolute right-3 top-3 bg-background/90 text-foreground">{totals.available} available</Badge>
                   </div>
                   <CardContent className="space-y-3 p-4">
                     <div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{item.category}</p><h3 className="truncate font-semibold">{item.name}</h3><p className="text-xs text-muted-foreground">SKU {item.sku || '—'} · ₹{item.price}</p></div>

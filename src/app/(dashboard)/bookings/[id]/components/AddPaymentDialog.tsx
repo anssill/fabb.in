@@ -31,8 +31,6 @@ interface Props {
   bookingId: string
   balanceDue: number
   depositAmount: number
-  /** Only "Pay" on narrow phones, where the button shares a row with the next step. */
-  short?: boolean
 }
 
 const PAYMENT_TYPES = [
@@ -47,7 +45,6 @@ export function AddPaymentDialog({
   bookingId,
   balanceDue,
   depositAmount,
-  short,
 }: Props) {
   const router = useRouter()
   const request = useRef<{ payload: string; key: string } | null>(null)
@@ -120,7 +117,7 @@ export function AddPaymentDialog({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="w-full">
           <IndianRupee className="w-4 h-4 mr-2" />
-          {short ? <><span className="sr-only">Add payment</span><span aria-hidden className="sm:hidden">Pay</span><span aria-hidden className="hidden sm:inline">Add payment</span></> : 'Add Payment'}
+          Add Payment
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">

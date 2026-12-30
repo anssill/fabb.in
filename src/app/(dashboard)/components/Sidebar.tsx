@@ -2,16 +2,39 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Menu, X } from 'lucide-react'
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  Package,
+  Users,
+  CreditCard,
+  BarChart3,
+  FileChartColumn,
+  UserCog,
+  Wallet,
+  Settings,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+} from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { BranchSwitcher } from './BranchSwitcher'
-import { GlassNav } from './GlassNav'
-import { BOTTOM_ITEMS, NAV_ITEMS, canSeeNavItem, type NavItem } from './nav-items'
+import { hasPermission, ROUTE_PERMISSION_MAP } from '@/lib/permissions'
 import Image from 'next/image'
+
+interface NavItem {
+  label: string
+  href: string
+  icon: React.ElementType
+  badge?: number
+  roles?: string[]
+}
 
 type Branch = {
   id: string
@@ -19,6 +42,23 @@ type Branch = {
   prefix?: string | null
   [key: string]: unknown
 }
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { label: 'Bookings', href: '/bookings', icon: CalendarCheck },
+  { label: 'Inventory', href: '/inventory', icon: Package },
+  { label: 'Customers', href: '/customers', icon: Users },
+  { label: 'Payments', href: '/payments', icon: CreditCard },
+  { label: 'Analytics', href: '/analytics', icon: BarChart3, roles: ['owner', 'manager', 'super_admin'] },
+  { label: 'Reports', href: '/reports', icon: FileChartColumn, roles: ['owner', 'manager', 'super_admin'] },
+  { label: 'Staff', href: '/staff', icon: UserCog, roles: ['owner', 'manager', 'super_admin'] },
+  { label: 'Expenses', href: '/expenses', icon: Wallet, roles: ['owner', 'manager', 'super_admin'] },
+]
+
+const BOTTOM_ITEMS: NavItem[] = [
+  { label: 'Settings', href: '/settings', icon: Settings },
+  { label: 'Notifications', href: '/notifications', icon: Bell },
+]
 
 function NavContent({ 
   sidebarCollapsed, 
@@ -42,7 +82,23 @@ function NavContent({
   initials: string
 }) {
   const business = useAppStore(state => state.business) ?? staff.business
-  const isVisible = (item: NavItem) => canSeeNavItem(item, role, staff?.permissions)
+  const isVisible = (item: NavItem) => {
+    if (!item.roles) {
+      // Check individual permissions
+      const permKey = ROUTE_PERMISSION_MAP[item.href]
+      if (permKey) {
+        return hasPermission(role, staff?.permissions, permKey)
+      }
+      return true
+    }
+    if (!item.roles.includes(role)) return false
+    // Also check individual permissions for role-gated items
+    const permKey = ROUTE_PERMISSION_MAP[item.href]
+    if (permKey) {
+      return hasPermission(role, staff?.permissions, permKey)
+    }
+    return true
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -204,13 +260,11 @@ export function SidebarWrapper({ staff, branches }: Props) {
 
   return (
     <>
-      <GlassNav staff={staff} branches={branches} />
-
       {/* Mobile menu button */}
       <Button
         variant="ghost"
         size="sm"
-          className="fixed left-3 top-3 z-50 rounded-full bg-white shadow-sm lg:hidden glass:hidden!"
+          className="fixed left-3 top-3 z-50 rounded-full bg-white shadow-sm lg:hidden"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
       >
         {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -219,14 +273,14 @@ export function SidebarWrapper({ staff, branches }: Props) {
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden glass:hidden!"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Mobile sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 transform bg-[#f7f8fd] transition-transform duration-300 dark:bg-slate-900 lg:hidden glass:hidden! ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 transform bg-[#f7f8fd] transition-transform duration-300 dark:bg-slate-900 lg:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -245,7 +299,7 @@ export function SidebarWrapper({ staff, branches }: Props) {
 
       {/* Desktop sidebar */}
       <aside
-        className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col rounded-[1.75rem] bg-[#f7f8fd] shadow-sm ring-1 ring-white/80 transition-all duration-300 dark:bg-slate-900 dark:ring-slate-800 lg:flex glass:hidden! ${
+        className={`fixed bottom-5 left-5 top-5 z-40 hidden flex-col rounded-[1.75rem] bg-[#f7f8fd] shadow-sm ring-1 ring-white/80 transition-all duration-300 dark:bg-slate-900 dark:ring-slate-800 lg:flex ${
           sidebarCollapsed ? 'w-16' : 'w-60'
         }`}
       >

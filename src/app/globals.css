@@ -1,20 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./glass.css";
 
 
 @custom-variant dark (&:is(.dark *));
-
-/* Phones and iPads (see glass.css). "pad" adds the iPad rail, "split" the iPad list beside a booking. */
-@custom-variant glass {
-  @media screen and (pointer: coarse) and (width <= 90rem) { @slot; }
-}
-@custom-variant pad {
-  @media screen and (pointer: coarse) and (48rem <= width <= 90rem) and (height >= 31rem) { @slot; }
-}
-@custom-variant split {
-  @media screen and (pointer: coarse) and (66rem <= width <= 90rem) and (height >= 31rem) { @slot; }
-}
 
 @theme inline {
   --color-background: var(--background);
@@ -164,7 +152,5 @@
 
 /* Fingers scroll but never zoom; Safari ignores the viewport setting, so it needs this too */
 @media (pointer: coarse) {
-  html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  /* Smaller text in a field makes iPhones zoom in when it is tapped */
-  input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea { font-size: max(1rem, 16px) !important; }
+  html { touch-action: pan-x pan-y; }
 }

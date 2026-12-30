@@ -1,7 +1,7 @@
 'use client'
 
-import { Suspense, useState, useMemo } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useState, useMemo } from 'react'
+import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -10,10 +10,7 @@ import Link from 'next/link'
 import { useAppStore } from '@/lib/store'
 import { calculateBillableRentalDays } from '@/lib/booking-utils'
 import { isRentalOverdue } from '@/lib/business-date'
-import { GLASS_QUERY, useMedia } from '@/lib/use-media'
-import { BOOKING_VIEWS, type BookingView } from '@/lib/booking-views'
-import { GlassBookings } from './GlassBookings'
-import { useBookings } from './use-bookings'
+import { fetchAllRows } from '@/lib/fetch-all'
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-700',
@@ -42,22 +39,58 @@ const STATUS_BAR: Record<string, string> = {
 type StatusFilter = 'all' | 'draft' | 'quote' | 'hold' | 'confirmed' | 'picked_up' | 'partially_returned' | 'returned' | 'closed' | 'cancelled'
 
 export default function BookingsPage() {
-  return <Suspense><BookingsList /></Suspense>
-}
-
-function BookingsList() {
   const activeBranch = useAppStore(state => state.activeBranch)
   const staff = useAppStore(state => state.staff)
   const businessId = staff?.business_id
   const branchId = activeBranch?.id
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
-  const params = useSearchParams()
-  const glass = useMedia(GLASS_QUERY)
-  const wanted = params.get('view')
-  const [view, setView] = useState<BookingView>(() => BOOKING_VIEWS.find(entry => entry.key === wanted)?.key ?? 'active')
-  const { bookings, loading, error, retry } = useBookings({ businessId, branchId, search })
+  useEffect(() => {
+    if (!businessId || !branchId) return
+    let cancelled = false
+    async function fetchBookings() {
+      setLoading(true)
+      setError('')
+      const supabase = createClient()
+      let matchingIds: string[] | null = null
+      if (search.trim()) {
+        const { data, error: searchError } = await (supabase as any).rpc('search_booking_ids', { p_branch_id: branchId, p_term: search.trim().replace(/[%_]/g, '').slice(0, 100) })
+        if (cancelled) return
+        if (searchError) { setError('Could not search bookings. Please retry.'); setLoading(false); return }
+        matchingIds = (data || []).map((row: { id: string }) => row.id)
+        if (!matchingIds?.length) { setBookings([]); setLoading(false); return }
+      }
+      const bookingQuery = () => {
+        let query = supabase
+        .from('bookings')
+        .select(`
+          id, booking_number, physical_bill_number, status, pickup_date, return_date, total_amount, balance_due, advance_amount, created_at,
+          occasion, booking_source,
+          customer:customers(id, name, phone),
+          booking_items(item_name, size, quantity)
+        `)
+        .eq('business_id', businessId)
+        .eq('branch_id', branchId)
+        if (matchingIds) query = query.in('id', matchingIds)
+        return query.order('created_at', { ascending: false }).order('id')
+      }
+      try {
+        const data = await fetchAllRows(bookingQuery)
+        if (!cancelled) setBookings(data)
+      } catch {
+        if (!cancelled) setError('Could not load bookings. Please retry.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    const timer = setTimeout(() => { void fetchBookings() }, 250)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [businessId, branchId, retry, search])
 
   // Count per status
   const counts = useMemo(() => {
@@ -81,14 +114,12 @@ function BookingsList() {
     })
   }, [bookings, search, statusFilter])
 
-  if (glass) return <GlassBookings bookings={bookings} loading={loading} error={error} retry={retry} search={search} setSearch={setSearch} view={view} setView={setView} autoFocus={params.has('search')} />
-
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="page-title text-[1.65rem] font-semibold tracking-normal text-slate-950">Bookings</h1>
+          <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Bookings</h1>
           <p className="text-sm text-slate-500">{bookings.length} total bookings across this branch</p>
         </div>
         <Button className="h-10 px-4" asChild>
@@ -127,7 +158,6 @@ function BookingsList() {
         <Input
           placeholder="Search booking / bill number, customer or phone" aria-label="Search bookings by booking ID, bill number, or customer"
           className="pl-10"
-          autoFocus={params.has('search')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -136,7 +166,7 @@ function BookingsList() {
       {/* Booking Cards */}
       <div className="space-y-2">
         {error ? (
-          <div role="alert" className="py-16 text-center text-sm text-red-600">{error} <Button variant="outline" onClick={retry}>Retry</Button></div>
+          <div role="alert" className="py-16 text-center text-sm text-red-600">{error} <Button variant="outline" onClick={() => setRetry(value => value + 1)}>Retry</Button></div>
         ) : loading ? (
           <div className="text-center py-20 text-slate-400 text-sm">Loading bookings...</div>
         ) : filtered.length > 0 ? (
