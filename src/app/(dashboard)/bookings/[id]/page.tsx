@@ -21,15 +21,11 @@ import { EditPricingDialog } from './components/EditPricingDialog'
 import { AddPaymentDialog } from './components/AddPaymentDialog'
 import { hasPermission } from '@/lib/permissions'
 import { BookingActions } from './components/BookingActions'
-import { BookingBar } from './components/BookingBar'
-import { GlassBookingHero } from './components/GlassBookingHero'
-import { MoreActions } from './components/MoreActions'
 import { DownloadInvoiceButton } from './components/DownloadInvoiceButton'
 import { BookingSmsButton } from './components/BookingSmsButton'
 import { calculateBillableRentalDays } from '@/lib/booking-utils'
 import { isRentalOverdue } from '@/lib/business-date'
 
-const NEXT_STEP: Record<string, string> = { hold: 'confirm', confirmed: 'pickup', picked_up: 'return', partially_returned: 'rest of the return', returned: 'close booking' }
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   draft:     { color: 'bg-slate-100 text-slate-700',   label: 'Draft' },
   quote:     { color: 'bg-slate-100 text-slate-700',   label: 'Quote' },
@@ -137,33 +133,14 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const statusSteps = ['hold', 'confirmed', 'picked_up', 'partially_returned', 'returned', 'closed']
   const currentStepIdx = statusSteps.indexOf(booking.status)
 
-  const actionBooking = {
-    id: booking.id,
-    status: booking.status,
-    balance_due: balanceDue,
-    deposit_amount: Number((booking as any).deposit_amount ?? 0),
-    booking_items: ((booking.booking_items || []) as any[]).map((bi: any) => ({
-      id: bi.id,
-      item_name: bi.item_name || (Array.isArray(bi.item) ? bi.item[0]?.name : bi.item?.name) || '',
-      size: bi.size || '',
-      quantity: bi.quantity || 1,
-      picked_up_quantity: bi.picked_up_quantity || 0,
-      returned_quantity: bi.returned_quantity || 0,
-    })),
-  }
-
   // suppress unused variable warning
   void branch
 
   return (
-    <div className="min-w-0 space-y-6 glass:space-y-4">
-      <GlassBookingHero name={customer?.name || 'Customer'} phone={customer?.phone || ''} bookingNumber={booking.booking_number} status={statusConfig.label} overdue={isOverdue} pickupDate={booking.pickup_date} returnDate={booking.return_date} rentalDays={rentalDays} image={bookingEditorProps.items.find(row => row.cover_image_url)?.cover_image_url}>
-        <DownloadInvoiceButton booking={booking} />
-      </GlassBookingHero>
-      {booking.status === 'cancelled' && booking.cancellation_reason && <p className="hidden text-sm text-red-700 glass:block">Cancelled: {booking.cancellation_reason}</p>}
+    <div className="min-w-0 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass:block!">
-        <div className="flex min-w-0 items-center gap-3 glass:hidden!">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
             <Link href="/bookings"><ChevronLeft className="w-4 h-4 mr-1" />Back</Link>
           </Button>
@@ -179,7 +156,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             {booking.status === 'cancelled' && booking.cancellation_reason && <p className="text-sm text-red-700">Cancelled: {booking.cancellation_reason}</p>}
           </div>
         </div>
-        <MoreActions>
+        <div className="flex gap-2 flex-wrap">
           <BookingSmsButton
             phone={(customer as any)?.phone || ''}
             customerName={(customer as any)?.name || 'Customer'}
@@ -194,13 +171,26 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           {canPrice && !personsError && !['closed', 'cancelled'].includes(booking.status) && <EditSizeDetailsDialog bookingId={booking.id} businessId={booking.business_id} branchId={booking.branch_id} updatedAt={booking.updated_at} pickupDate={booking.pickup_date} returnDate={booking.return_date} itemsTotal={itemsTotal} persons={persons} reserved={reservedSizes} />}
           <PrintStickersButton persons={persons} booking={stickerBooking} />
           {canPrice && ['picked_up', 'partially_returned', 'returned'].includes(booking.status) && <EditPricingDialog bookingId={booking.id} updatedAt={booking.updated_at} existingDiscount={Number(booking.discount_amount)} tax={Number(booking.tax_amount)} items={(booking.booking_items || []).map((bi: { id: string; item_name: string; size: string | null; price: number; quantity: number; rental_days: number; discount_percent: number; discount_flat: number | null; rate_basis: string }) => ({ id: bi.id, item_name: bi.item_name, size: bi.size || '', price: Number(bi.price), quantity: bi.quantity, rental_days: bi.rental_days, discount_percent: Number(bi.discount_percent), discount_flat: bi.discount_flat == null ? null : Number(bi.discount_flat), rate_basis: bi.rate_basis }))} />}
-          <BookingActions booking={actionBooking} />
-        </MoreActions>
+          <BookingActions booking={{
+            id: booking.id,
+            status: booking.status,
+            balance_due: balanceDue,
+            deposit_amount: Number((booking as any).deposit_amount ?? 0),
+            booking_items: ((booking.booking_items || []) as any[]).map((bi: any) => ({
+              id: bi.id,
+              item_name: bi.item_name || (Array.isArray(bi.item) ? bi.item[0]?.name : bi.item?.name) || '',
+              size: bi.size || '',
+              quantity: bi.quantity || 1,
+              picked_up_quantity: bi.picked_up_quantity || 0,
+              returned_quantity: bi.returned_quantity || 0,
+            })),
+          }} />
+        </div>
       </div>
 
       {/* Status Progress */}
       {!['cancelled', 'draft'].includes(booking.status) && (
-        <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4 glass:hidden!">
+        <div className="flex items-center gap-0 bg-white border border-slate-200 rounded-lg p-4">
           {statusSteps.map((step, idx) => (
             <div key={step} className="flex min-w-0 items-center flex-1">
               <div className={`flex items-center gap-1.5 ${idx <= currentStepIdx ? 'text-blue-600' : 'text-slate-400'}`}>
@@ -220,14 +210,9 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      {currentStepIdx >= 0 && <div className="glass-card hidden space-y-2.5 px-4 py-3.5 glass:block">
-        <div className="flex justify-between gap-3 text-sm"><p className="font-medium">{STATUS_CONFIG[booking.status]?.label}</p><p className="text-muted-foreground">{currentStepIdx < statusSteps.length - 1 ? `Next: ${NEXT_STEP[booking.status]}` : 'All done'}</p></div>
-        <div aria-hidden className="flex gap-1.5">{statusSteps.map((step, index) => <span key={step} className={`h-1.5 flex-1 rounded-full ${index <= currentStepIdx ? 'bg-foreground' : 'bg-[var(--input)]'}`} />)}</div>
-      </div>}
-
       {/* Main content with tabs */}
       <Tabs defaultValue="overview">
-        <TabsList className="glass-scroll grid h-auto w-full grid-cols-3 gap-1 bg-white border border-slate-200 sm:grid-cols-6">
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 bg-white border border-slate-200 sm:grid-cols-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
           <TabsTrigger value="items">Items</TabsTrigger>
@@ -672,7 +657,6 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           </Card>
         </TabsContent>
       </Tabs>
-      <BookingBar booking={actionBooking} canPay={canPay} />
     </div>
   )
 }

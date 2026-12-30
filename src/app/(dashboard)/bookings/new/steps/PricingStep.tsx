@@ -20,7 +20,7 @@ export function PricingStep({ items, setItems }: { items: BookingItem[]; setItem
       const line = calculateItemPricing(item)
       return <div key={item.variant_id} className="rounded-xl border p-4 space-y-3">
         <div><p className="font-medium">{item.name} · {item.size}</p><p className="text-sm text-muted-foreground">{item.quantity} piece(s) · entire booking</p></div>
-        <div className="grid grid-cols-2 gap-3 max-sm:glass:grid-cols-1"><div className="space-y-1"><Label htmlFor={item.variant_id + '-price'}>Price per piece (₹)</Label><Input id={item.variant_id + '-price'} type="number" min="0" step="0.01" value={item.price} onChange={e => update(item.variant_id, 'price', e.target.value)} /></div>
+        <div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label htmlFor={item.variant_id + '-price'}>Price per piece (₹)</Label><Input id={item.variant_id + '-price'} type="number" min="0" step="0.01" value={item.price} onChange={e => update(item.variant_id, 'price', e.target.value)} /></div>
         <ItemDiscountInput item={item} onChange={discount => setItems(items.map(line => line.variant_id === item.variant_id ? { ...line, ...discount } : line))} /></div>
         <div className="flex justify-between text-sm"><span>₹{line.subtotal.toLocaleString('en-IN')} − ₹{line.discount_amount.toLocaleString('en-IN')}</span><strong>₹{line.total_amount.toLocaleString('en-IN')}</strong></div>
       </div>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { DayStrip } from '@/components/shared/DayStrip'
 import { AppleDatePicker } from '@/components/shared/AppleDatePicker'
 import { updateBookingDate } from '@/lib/native-date'
 import { CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -94,10 +93,9 @@ export function DatesStep({ dates, setDates }: Props) {
             onChange={event => setDates({ ...dates, order_taken_by: event.target.value })}
             placeholder="Name of the person taking this order" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 glass:grid-cols-1!">
-          <div className="min-w-0 space-y-2 flex flex-col">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2 flex flex-col">
             <Label htmlFor="booking-event_date" className="mb-1">Event date *</Label>
-            <DayStrip label="Event date" value={dates.event_date || ''} min={formatLocalDate(todayDate)} onChange={value => setDates(updateBookingDate(dates, 'event_date', value))} />
             <AppleDatePicker id="booking-event_date" label="Event date" value={dates.event_date || ''} min={formatLocalDate(todayDate)} required
               onChange={value => setDates(updateBookingDate(dates, 'event_date', value))}>
             <Popover open={isEventOpen} onOpenChange={setIsEventOpen}>
@@ -136,7 +134,7 @@ export function DatesStep({ dates, setDates }: Props) {
             <p className="text-xs text-muted-foreground">The day of the event / function</p>
           </div>
 
-          <div className="min-w-0 space-y-2 flex flex-col">
+          <div className="space-y-2 flex flex-col">
             <Label htmlFor="booking-fitting_date" className="mb-1">Fitting date <span className="text-muted-foreground">(optional)</span></Label>
             <AppleDatePicker id="booking-fitting_date" label="Fitting date" value={dates.fitting_date || ''} min={formatLocalDate(todayDate)} max={dates.pickup_date || undefined}
               onChange={value => setDates(updateBookingDate(dates, 'fitting_date', value))}>
@@ -175,10 +173,9 @@ export function DatesStep({ dates, setDates }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 glass:grid-cols-1!">
-          <div className="min-w-0 space-y-2 flex flex-col">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2 flex flex-col">
             <Label htmlFor="booking-pickup_date" className="mb-1">Pickup date *</Label>
-            <DayStrip label="Pickup date" value={dates.pickup_date || ''} min={formatLocalDate(todayDate)} max={dates.event_date || undefined} onChange={value => setDates(updateBookingDate(dates, 'pickup_date', value))} />
             <AppleDatePicker id="booking-pickup_date" label="Pickup date" value={dates.pickup_date || ''} min={formatLocalDate(todayDate)} max={dates.event_date || undefined} required
               onChange={value => setDates(updateBookingDate(dates, 'pickup_date', value))}>
             <Popover open={isPickupOpen} onOpenChange={setIsPickupOpen}>
@@ -217,9 +214,8 @@ export function DatesStep({ dates, setDates }: Props) {
             <p className="text-xs text-muted-foreground">When the customer collects the items</p>
           </div>
 
-          <div className="min-w-0 space-y-2 flex flex-col">
+          <div className="space-y-2 flex flex-col">
             <Label htmlFor="booking-return_date" className="mb-1">Return date *</Label>
-            <DayStrip label="Return date" value={dates.return_date || ''} min={dates.pickup_date || formatLocalDate(todayDate)} onChange={value => setDates(updateBookingDate(dates, 'return_date', value))} />
             <AppleDatePicker id="booking-return_date" label="Return date" value={dates.return_date || ''} min={dates.pickup_date || formatLocalDate(todayDate)} required
               onChange={value => setDates(updateBookingDate(dates, 'return_date', value))}>
             <Popover open={isReturnOpen} onOpenChange={setIsReturnOpen}>
@@ -267,7 +263,7 @@ export function DatesStep({ dates, setDates }: Props) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 glass:grid-cols-1!">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Occasion <span className="text-muted-foreground">(optional)</span></Label>
             <Input

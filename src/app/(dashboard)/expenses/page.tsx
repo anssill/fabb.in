@@ -90,7 +90,7 @@ export default async function ExpensesPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="page-title text-[1.65rem] font-semibold tracking-normal text-slate-950">Expenses</h1>
+          <h1 className="text-[1.65rem] font-semibold tracking-normal text-slate-950">Expenses</h1>
           <p className="text-sm text-slate-500">{count ?? 0} records total</p>
         </div>
         <RecordExpenseDialog />
